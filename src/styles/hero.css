@@ -2,6 +2,8 @@
  * Reparto fijo: texto a la izquierda y foto a la derecha (≈50/50); apilado en móvil.
  */
 .hero {
+  /* Alto que ocupa en móvil todo lo que no es la foto: cabecera, textos, botones e indicador */
+  --hero-chrome: 26rem;
   position: relative;
   display: flex;
   min-height: 100svh;
@@ -17,7 +19,8 @@
   flex: 1;
   flex-direction: column;
   justify-content: center;
-  padding: calc(var(--header-h) + 2.5rem) 0 7rem;
+  /* Móvil: márgenes algo más justos para que el hero entero quepa en la primera pantalla */
+  padding: calc(var(--header-h) + 1rem) 0 5.5rem;
 }
 
 /* ---- Fondo atardecer en capas ---- */
@@ -95,7 +98,7 @@
   display: grid;
   grid-template-columns: 1fr;
   align-items: center;
-  gap: clamp(2.5rem, 6vw, 4rem);
+  gap: 1.5rem;
   width: min(100% - 2 * var(--gutter), var(--container-wide));
   margin-inline: auto;
   text-align: center;
@@ -167,7 +170,7 @@
   align-items: center;
   justify-content: inherit;
   gap: 1.25rem 1.5rem;
-  margin-top: 2.25rem;
+  margin-top: 1.5rem;
 }
 
 .socials {
@@ -183,7 +186,9 @@
 
 .hero__frame {
   position: relative;
-  width: min(100%, 400px);
+  /* Móvil: la foto mide lo que deja libre el resto del hero en la pantalla (100svh: con las
+     barras del navegador visibles). Nunca menos de 9rem ni más de 400 px. */
+  width: min(100%, clamp(9rem, 100svh - var(--hero-chrome), 400px));
   aspect-ratio: 1;
   border-radius: var(--radius-card);
   overflow: hidden;
@@ -263,9 +268,22 @@
 
 /* ---- Escritorio: dos columnas ---- */
 @media (min-width: 900px) {
+  .hero__scope {
+    padding: calc(var(--header-h) + 2.5rem) 0 7rem;
+  }
+
   .hero__inner {
     grid-template-columns: 1fr 1fr;
+    gap: clamp(2.5rem, 6vw, 4rem);
     text-align: left;
+  }
+
+  .hero__actions {
+    margin-top: 2.25rem;
+  }
+
+  .hero__frame {
+    width: min(100%, 400px);
   }
 
   .hero__content {

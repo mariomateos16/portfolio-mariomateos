@@ -18,13 +18,11 @@ su estado tras el rediseño.
 - ✅ **Favicon**: el logo actual (atardecer) en `public/favicon.svg`, con `favicon-32.png` y `apple-touch-icon.png` de respaldo.
 - ✅ **Etiquetas de Web SEO y Web GAMER**: HTML, CSS y JavaScript (lenguajes de sus repositorios).
 - ✅ **Presentación propia** en "Sobre mí".
-- ✅ **Open Graph + Twitter card** con imagen de 1200×630 (`public/og-image.jpg`).
+- ✅ **Open Graph + Twitter card** con imagen de 1200×630 (`public/og-image.jpg`), `og:url` y URL absoluta (Netlify).
 
 ## Pendientes
 
 - **Erratas en los textos** (no se corrigen porque el contenido no se reescribe sin permiso):
-  "Apliaciones", "cononimientos", "Fubtolistas", "Un aplicación", "Aplicacion".
+  "Apliaciones", "Fubtolistas", "Un aplicación", "Aplicacion".
 - **Contenido con `// TODO`** (se ven con `grep -rn TODO src/data`):
   - Fechas de los certificados de Udemy y OpenWebinars.
-- **Dominio definitivo**: con él, añadir `og:url` y poner la URL absoluta en `og:image`
-  (`index.html`).

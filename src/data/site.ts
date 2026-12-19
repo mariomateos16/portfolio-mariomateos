@@ -9,7 +9,7 @@ export const site = {
   sections: {
     skills: {
       title: 'Habilidades',
-      subtitle: 'Tecnologías con las que trabajo y tengo cononimientos.',
+      subtitle: 'Tecnologías y herramientas con las que trabajo y tengo conocimientos.',
     },
     projects: {
       title: 'Proyectos',

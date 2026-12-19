@@ -41,7 +41,7 @@ secciones, como el `div` fijo que la referencia anima por opacidad.
 ## 2. Contenido: qué se conserva y qué se deriva
 
 - **Nada se pierde**: los 6 proyectos (demo y repositorio), los 3 certificados, idiomas, las 2
-  experiencias, las 8 tecnologías, teléfono, email y las 3 redes siguen visibles y enlazados.
+  experiencias, las tecnologías, teléfono, email y las redes siguen visibles y enlazados. Después, a petición del usuario, se quitó PHP y se añadieron Git, TortoiseGit, Figma, Claude y ChatGPT a Habilidades (Git, Claude y ChatGPT con iconos de Simple Icons, CC0; Figma redibujado a color; TortoiseGit con una tortuga propia, no su logo oficial) y se quitó Instagram.
 - **Derivado, no inventado** (`src/data/derived.ts`):
   - Trayectoria: experiencia y certificados ordenados por fecha de inicio. Los certificados sin
     fecha en los datos (Udemy, OpenWebinars) muestran "Certificado" (`// TODO` para fecharlos).
@@ -56,7 +56,7 @@ secciones, como el `div` fijo que la referencia anima por opacidad.
   experiencia y formaciones). La sección queda en titular + marquesina.
 - **Textos de interfaz nuevos** (no son datos): "Desliza para ver más",
   "Ver demo", "Código" y similares.
-- **Erratas del original** ("Apliaciones", "cononimientos", "Fubtolistas"…): **no se corrigen**,
+- **Erratas del original** ("Apliaciones", "Fubtolistas"…): **no se corrigen**,
   porque el brief pide no reescribir el contenido. Siguen anotadas en `MEJORAS.md`.
 
 ## 3. Sistema de diseño
@@ -99,7 +99,7 @@ secciones, como el `div` fijo que la referencia anima por opacidad.
 | Scroll al recargar | **Siempre empieza en Inicio** (a petición del usuario): `history.scrollRestoration = 'manual'` en línea en el `<head>`, `scrollTo(0, 0)` en `main.tsx` y `overflow-anchor: none` | La restauración del navegador llegaba antes que las secciones diferidas y los pin de GSAP, y la página saltaba (por ejemplo, de Contacto a Inicio y luego a Sobre mí) |
 | Escena de "Sobre mí" | Sin elementos enfocables dentro; el titular se ve desde el principio y las palabras arrancan atenuadas, no ocultas | Al llegar desde el menú, la sección ya se lee aunque no se haga scroll |
 | Carga diferida | Todo lo que va bajo el hero (secciones, footer, ambiente) se carga con `React.lazy` en otro chunk (`BelowFold.tsx`); al montarse, App vuelve a enganchar los observadores y llama a `ScrollTrigger.refresh()` | El primer render solo necesita cabecera y hero. El chunk es pequeño (≈4.5 kB comprimido): el grueso del bundle es React DOM + GSAP, que el hero necesita desde el inicio |
-| Open Graph | `og:*` + `twitter:card` con `public/og-image.jpg` (1200×630, captura del hero) | `og:image` es relativa hasta que haya dominio (`// TODO` en `index.html`) |
+| Open Graph | `og:*` + `twitter:card` con `public/og-image.jpg` (1200×630, captura del hero) | `og:url`, `og:image` (absoluta) y `canonical` apuntan a `https://mariomateosweb.netlify.app/`; si cambia el dominio hay que actualizarlos |
 | Movimiento reducido | Sin intro, sin pins, sin marquesina (rejilla estática), texto escrito fijo, transiciones a 0 s | `prefers-reduced-motion` |
 | Repositorio git | Repo propio en `portfolio-react/` (rama `main`) | El repo superior es la carpeta de usuario y no debe usarse |
 
