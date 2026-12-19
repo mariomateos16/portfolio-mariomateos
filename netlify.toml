@@ -1,0 +1,8 @@
+# Despliegue en Netlify: compila con Vite y publica dist/ (manda sobre lo configurado en el panel).
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  # Vite 8 necesita Node >= 22.12
+  NODE_VERSION = "22"
