@@ -1,0 +1,448 @@
+/* ============ RESET ============ */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background: var(--ink-900);
+  color-scheme: dark;
+  scrollbar-color: var(--ink-500) var(--ink-900);
+  /* Sin anclaje de scroll: al recargar, el navegador restaura la posición y luego entran las
+     secciones diferidas y los pin-spacer de GSAP; con anclaje, Chrome reajustaba el scroll y la
+     página saltaba de Inicio a Sobre mí (o al principio). */
+  overflow-anchor: none;
+}
+
+body {
+  overflow-anchor: none; /* véase html */
+  min-height: 100vh;
+  font-family: var(--font-body);
+  font-size: var(--fs-base);
+  font-weight: 500;
+  line-height: var(--lh-body);
+  letter-spacing: var(--ls-body);
+  color: var(--text);
+  background: var(--grad-page);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+
+img,
+picture,
+svg,
+video {
+  display: block;
+  max-width: 100%;
+}
+
+img {
+  height: auto;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-weight: inherit;
+  line-height: var(--lh-snug);
+}
+
+::selection {
+  background: var(--pink);
+  color: var(--text-on-light);
+}
+
+/* Foco visible: anillo con el degradado del atardecer */
+:focus-visible {
+  outline: 2px solid var(--pink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px rgba(254, 196, 151, 0.35);
+  border-radius: 6px;
+}
+
+/* ============ LAYOUT ============ */
+.layout {
+  position: relative;
+  isolation: isolate;
+}
+
+.container {
+  width: min(100% - 2 * var(--gutter), var(--container));
+  margin-inline: auto;
+}
+
+.container--wide {
+  width: min(100% - 2 * var(--gutter), var(--container-wide));
+  margin-inline: auto;
+}
+
+.section {
+  position: relative;
+  padding-block: clamp(5rem, 10vw, 9rem);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 200;
+  padding: 0.75rem 1.25rem;
+  border-radius: var(--radius-pill);
+  background: var(--cream);
+  color: var(--text-on-light);
+  font-weight: 700;
+  transform: translateY(-200%);
+  transition: transform var(--dur) var(--ease-out);
+}
+
+.skip-link:focus-visible {
+  transform: none;
+}
+
+/* ============ TIPOGRAFÍA ============ */
+.eyebrow {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 0.9rem + 0.4vw, 1.25rem);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.title-xl,
+.title-lg,
+.title-md {
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: var(--lh-tight);
+  text-transform: uppercase;
+  color: var(--cream);
+}
+
+.title-xl {
+  font-size: var(--fs-display);
+  letter-spacing: -0.01em;
+}
+
+.title-lg {
+  font-size: var(--fs-h2);
+}
+
+.title-md {
+  font-size: var(--fs-h3);
+}
+
+/* Titular ancho con mucho espaciado (escena destacada) */
+.title-wide {
+  font-family: var(--font-body);
+  font-size: var(--fs-wide);
+  font-weight: 700;
+  letter-spacing: var(--ls-wide);
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+
+.text-gradient {
+  background: var(--grad-text);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.lead {
+  font-size: var(--fs-lg);
+  color: var(--text-soft);
+  line-height: 1.4;
+}
+
+/* Línea enmascarada: el texto sube desde una máscara overflow:hidden */
+.mask-line {
+  display: block;
+  overflow: hidden;
+  padding-block: 0.06em;
+  margin-block: -0.06em;
+}
+
+.mask-line > span {
+  display: block;
+}
+
+/* ============ BOTONES ============ */
+.btn {
+  --btn-h: 3rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: var(--btn-h);
+  padding: 0 1.5rem;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-body);
+  font-size: var(--fs-base);
+  font-weight: 650;
+  letter-spacing: var(--ls-body);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform var(--dur-slow) var(--ease-out),
+    box-shadow var(--dur-slow) var(--ease-out),
+    background-position var(--dur-slow) var(--ease-out),
+    color var(--dur-fast) var(--ease-in-out),
+    background-color var(--dur-fast) var(--ease-in-out),
+    border-color var(--dur-fast) var(--ease-in-out);
+}
+
+.btn__icon {
+  width: 0.95em;
+  height: 0.95em;
+  flex: none;
+  transition: transform var(--dur) var(--ease-out);
+}
+
+.btn:hover .btn__icon--move {
+  transform: translateX(4px);
+}
+
+.btn:hover .btn__icon--down {
+  transform: translateY(3px);
+}
+
+/* Primario: píldora pastel con degradado que se desplaza (uno por vista) */
+.btn--primary {
+  color: var(--text-on-light);
+  background-image: var(--grad-pastel-x);
+  background-size: 200% 100%;
+  background-position: 0% 0;
+  box-shadow: var(--shadow-cta);
+}
+
+.btn--primary:hover {
+  background-position: 100% 0;
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-cta-hover);
+}
+
+/* Secundario: transparente con borde; en hover, borde y texto en degradado */
+.btn--secondary {
+  color: var(--text);
+  border: 1px solid var(--line-strong);
+  background:
+    linear-gradient(var(--btn-fill, transparent), var(--btn-fill, transparent)) padding-box,
+    linear-gradient(var(--line-strong), var(--line-strong)) border-box;
+}
+
+.btn--secondary:hover {
+  border-color: transparent;
+  background:
+    linear-gradient(var(--ink-800), var(--ink-800)) padding-box,
+    var(--grad-text-x) border-box;
+  color: var(--peach);
+  transform: translateY(-2px);
+}
+
+/* Claro: píldora blanca (equivale al "Reproducir" de la referencia) */
+.btn--light {
+  color: var(--text-on-light);
+  background: var(--text);
+}
+
+.btn--light:hover {
+  background: var(--cream);
+  transform: translateY(-2px);
+}
+
+.btn--sm {
+  --btn-h: 2.5rem;
+  padding: 0 1.1rem;
+  font-size: var(--fs-sm);
+}
+
+/* Botón circular (equivale al botón de reproducir de la referencia) */
+.btn-round {
+  display: grid;
+  place-items: center;
+  gap: 0.15rem;
+  width: clamp(5.5rem, 8vw, 6.625rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--text-on-light);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.1;
+  transition:
+    transform var(--dur-slow) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-in-out);
+}
+
+.btn-round svg {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+.btn-round:hover {
+  transform: scale(1.06);
+  background: var(--cream);
+}
+
+/* Botón de icono circular (redes) con borde en degradado al hover */
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 2.875rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--ink-800), var(--ink-800)) padding-box,
+    linear-gradient(var(--line-strong), var(--line-strong)) border-box;
+  color: var(--text-soft);
+  transition:
+    transform var(--dur) var(--ease-out),
+    color var(--dur-fast) var(--ease-in-out),
+    background var(--dur-fast) var(--ease-in-out);
+}
+
+.icon-btn svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.icon-btn:hover {
+  color: var(--peach);
+  transform: translateY(-3px);
+  background:
+    linear-gradient(var(--ink-800), var(--ink-800)) padding-box,
+    var(--grad-sunset-x) border-box;
+}
+
+/* ============ TARJETA ============ */
+.card {
+  position: relative;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--line);
+  background: var(--grad-card);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* Brillo de degradado al pasar el cursor */
+.card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--grad-sunset-x);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-slow) var(--ease-out);
+}
+
+.card:hover::after,
+.card:focus-within::after {
+  opacity: 1;
+}
+
+/* Imagen de tarjeta con zoom suave al hover y parallax interior por scroll */
+.media {
+  position: relative;
+  overflow: hidden;
+  background: var(--ink-800);
+}
+
+/* El zoom usa la propiedad `scale` (independiente de `transform`): así se suma al
+   parallax y al revelado que GSAP escribe en `transform` sin pisarse. */
+.media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: scale 0.9s var(--ease-out);
+}
+
+.media__inner {
+  position: absolute;
+  inset: -6% 0;
+}
+
+.card:hover .media img {
+  scale: 1.05;
+}
+
+/* Chip / etiqueta */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.75rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.05);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--text-muted);
+}
+
+/* ============ MOVIMIENTO REDUCIDO ============ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    /* 0s (no 0.01ms): sin transición real. Con 0.01ms todos los elementos transicionarían
+       la visibility heredada y, por ejemplo, el foco inicial del menú no se podría aplicar. */
+    transition-duration: 0s;
+    transition-delay: 0s;
+    scroll-behavior: auto;
+  }
+}

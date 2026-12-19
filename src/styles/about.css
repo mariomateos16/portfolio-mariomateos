@@ -1,0 +1,251 @@
+/* ============ SOBRE MÍ ============ */
+.about {
+  outline: none;
+  padding-top: 0; /* la escena empieza a sangre en el borde superior */
+}
+
+/* ---- Escena fijada a pantalla completa (sinopsis) ---- */
+.scene {
+  position: relative;
+  min-height: 100svh;
+  margin-bottom: clamp(4rem, 9vw, 7rem);
+}
+
+.scene__frame {
+  position: relative;
+  display: grid;
+  min-height: 100svh;
+  overflow: hidden;
+  background: var(--ink-900);
+  will-change: transform;
+}
+
+/* Fondo: cielo índigo con el sol del atardecer abajo (mismo lenguaje que el hero) */
+.scene__art {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+.scene__sky {
+  position: absolute;
+  inset: 0;
+  background: var(--grad-sky);
+  opacity: 0.85;
+}
+
+.scene__sun {
+  position: absolute;
+  left: 50%;
+  bottom: -28%;
+  width: min(130vw, 76rem);
+  aspect-ratio: 1;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: var(--grad-glow);
+  filter: blur(60px);
+  opacity: 0.7;
+}
+
+/* Velo: oscurece el centro para que el texto rosa/melocotón cumpla AA sobre el atardecer */
+.scene__veil {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(75% 60% at 50% 45%, rgba(12, 13, 27, 0.92) 0%, rgba(12, 13, 27, 0.7) 60%, rgba(12, 13, 27, 0.35) 100%),
+    linear-gradient(180deg, rgba(12, 13, 27, 0.85) 0%, transparent 35%);
+  opacity: 0.85;
+}
+
+.scene__content {
+  position: relative;
+  z-index: 1;
+  align-self: center;
+  width: min(100% - 2 * var(--gutter), 60rem);
+  margin-inline: auto;
+  padding-block: calc(var(--header-h) + 2rem) 3rem;
+  text-align: center;
+}
+
+.synopsis {
+  display: grid;
+  justify-items: center;
+  gap: clamp(1.5rem, 3.5vw, 2.5rem);
+}
+
+.synopsis__title {
+  font-size: clamp(2rem, 1.1rem + 3.6vw, 4.25rem);
+}
+
+/* Párrafo grande (medido: 36px / 1.1, tracking -0.0125em) que se ilumina palabra a palabra */
+.synopsis__text {
+  font-size: var(--fs-synopsis);
+  font-weight: 600;
+  line-height: 1.22;
+  letter-spacing: -0.0125em;
+  max-width: 52rem;
+}
+
+/* ============ TRAYECTORIA (lista fechada) ============ */
+.about__grid {
+  display: grid;
+  gap: clamp(2.5rem, 5vw, 3.5rem);
+}
+
+.timeline__heading {
+  margin-bottom: 2rem;
+  font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+  color: var(--peach);
+}
+
+/* --rail: radio del icono; la línea pasa por su centro. En móvil no hay columna de fecha. */
+.timeline__track {
+  position: relative;
+  --rail: 1.25rem;
+  --col-gap: 1.25rem;
+  --date-offset: 0px; /* ancho de la columna de fecha + su hueco (solo escritorio) */
+}
+
+/* Línea vertical que se dibuja con el scroll */
+.timeline__line {
+  position: absolute;
+  top: 0.4rem;
+  bottom: 0;
+  left: calc(var(--date-offset) + var(--rail) - 1px);
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--pink), var(--peach) 50%, rgba(204, 194, 245, 0.2));
+  transform-origin: top;
+}
+
+.timeline__list {
+  display: grid;
+  gap: clamp(2rem, 4vw, 2.75rem);
+}
+
+.timeline__item {
+  position: relative;
+  display: grid;
+  grid-template-columns: calc(var(--rail) * 2) minmax(0, 1fr);
+  grid-template-areas:
+    'dot date'
+    'dot body';
+  column-gap: var(--col-gap);
+  row-gap: 0.5rem;
+}
+
+.timeline__date {
+  grid-area: date;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.timeline__dot {
+  grid-area: dot;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: calc(var(--rail) * 2);
+  height: calc(var(--rail) * 2);
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: var(--ink-800);
+  color: var(--peach);
+}
+
+.timeline__dot svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.timeline__body {
+  grid-area: body;
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+}
+
+.timeline__title {
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.35rem);
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--cream);
+}
+
+.timeline__subtitle {
+  font-weight: 700;
+  color: var(--peach);
+}
+
+.timeline__text {
+  font-size: var(--fs-sm);
+  color: var(--text-soft);
+  line-height: 1.6;
+}
+
+/* Escritorio: fecha a la izquierda, línea en el centro y contenido a la derecha */
+@media (min-width: 768px) {
+  .timeline__track {
+    --date-w: 11rem;
+    --date-offset: calc(var(--date-w) + var(--col-gap));
+  }
+
+  .timeline__item {
+    grid-template-columns: var(--date-w) calc(var(--rail) * 2) minmax(0, 1fr);
+    grid-template-areas: 'date dot body';
+  }
+
+  .timeline__date {
+    padding-top: 0.55rem;
+    text-align: right;
+  }
+}
+
+/* ============ IDIOMAS ============ */
+.languages {
+  align-self: start;
+  display: grid;
+  gap: 1.5rem;
+  padding: clamp(1.75rem, 3vw, 2.5rem);
+}
+
+.languages__list {
+  display: grid;
+  gap: 1rem;
+}
+
+.languages__item {
+  display: grid;
+  gap: 0.15rem;
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.languages__name {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.languages__level {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  color: var(--text);
+}
+
+@media (min-width: 1024px) {
+  .about__grid {
+    grid-template-columns: minmax(0, 1fr) 18rem;
+    align-items: start;
+  }
+
+  .languages {
+    position: sticky;
+    top: calc(var(--header-h) + 1.5rem);
+  }
+}

@@ -1,0 +1,282 @@
+/* ============ HERO (layout__home) ============
+ * Reparto fijo: texto a la izquierda y foto a la derecha (≈50/50); apilado en móvil.
+ */
+.hero {
+  position: relative;
+  display: flex;
+  min-height: 100svh;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--ink-900);
+  outline: none;
+}
+
+.hero__scope {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  padding: calc(var(--header-h) + 2.5rem) 0 7rem;
+}
+
+/* ---- Fondo atardecer en capas ---- */
+.hero__bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+}
+
+.hero__sky,
+.hero__sun,
+.hero__haze,
+.hero__veil,
+.hero__dim {
+  position: absolute;
+  pointer-events: none;
+}
+
+.hero__sky {
+  inset: -12% 0 0;
+  background: var(--grad-sky);
+}
+
+/* Sol: resplandor medido en la referencia, detrás de la foto */
+.hero__sun {
+  top: 12%;
+  right: -12%;
+  width: min(78vw, 860px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 188, 176, 0.85) 0%, rgba(202, 137, 185, 0.45) 38%, rgba(139, 111, 179, 0) 68%);
+  will-change: transform;
+}
+
+/* Bruma de colores que se mueve muy despacio */
+.hero__haze {
+  left: -15%;
+  right: -15%;
+  bottom: 12%;
+  height: 45%;
+  background:
+    radial-gradient(45% 55% at 25% 55%, rgba(233, 99, 155, 0.38), transparent 70%),
+    radial-gradient(40% 50% at 78% 60%, rgba(254, 196, 151, 0.28), transparent 70%),
+    radial-gradient(35% 45% at 55% 40%, rgba(122, 63, 209, 0.3), transparent 70%);
+  will-change: transform;
+  animation: hero-drift 22s var(--ease-in-out) infinite alternate;
+}
+
+/* Velo oscuro inferior: funde el hero con la página */
+.hero__veil {
+  inset: auto 0 0;
+  height: 48%;
+  background: linear-gradient(to bottom, rgba(12, 13, 27, 0) 0%, rgba(12, 13, 27, 0.75) 55%, var(--ink-900) 96%);
+}
+
+/* Oscurecido ligado al scroll */
+.hero__dim {
+  inset: 0;
+  background: var(--ink-950);
+  opacity: 0;
+}
+
+@keyframes hero-drift {
+  from {
+    transform: translate3d(-3%, 0, 0);
+  }
+  to {
+    transform: translate3d(3%, -4%, 0);
+  }
+}
+
+/* ---- Contenido ---- */
+.hero__inner {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: center;
+  gap: clamp(2.5rem, 6vw, 4rem);
+  width: min(100% - 2 * var(--gutter), var(--container-wide));
+  margin-inline: auto;
+  text-align: center;
+}
+
+.hero__content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.hero__title {
+  display: flex;
+  flex-direction: column;
+  align-items: inherit;
+  gap: 0.35rem;
+}
+
+.hero__greeting {
+  font-family: var(--font-body);
+  font-size: clamp(1.4rem, 1rem + 1.6vw, 2.25rem);
+  font-weight: 600;
+  letter-spacing: var(--ls-tight);
+  line-height: 1.15;
+  color: var(--text-soft);
+}
+
+/* Nombre: condensada enorme con degradado animado */
+.hero__name {
+  font-family: var(--font-display);
+  font-size: clamp(3.75rem, 2rem + 8vw, 8.75rem);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 0.92;
+  text-transform: uppercase;
+  background: linear-gradient(90deg, var(--pink) 0%, var(--peach) 25%, var(--cream) 50%, var(--peach) 75%, var(--pink) 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: name-shine 9s linear infinite;
+}
+
+@keyframes name-shine {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.hero__typed {
+  display: block;
+  min-height: 1.5em; /* reserva la línea: sin saltos de layout al teclear */
+  margin-top: 0.6rem;
+  font-family: var(--font-body);
+  font-size: clamp(1.2rem, 0.95rem + 1.1vw, 1.75rem);
+  font-weight: 650;
+  letter-spacing: var(--ls-tight);
+  color: var(--cream);
+}
+
+.hero__typed .typed-cursor {
+  color: var(--pink);
+  font-weight: 400;
+}
+
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: inherit;
+  gap: 1.25rem 1.5rem;
+  margin-top: 2.25rem;
+}
+
+.socials {
+  display: flex;
+  gap: 0.6rem;
+}
+
+/* ---- Foto ---- */
+.hero__media {
+  display: grid;
+  place-items: center;
+}
+
+.hero__frame {
+  position: relative;
+  width: min(100%, 400px);
+  aspect-ratio: 1;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  background: var(--ink-700);
+  box-shadow:
+    0 40px 90px -30px rgba(233, 99, 155, 0.55),
+    0 0 0 1px rgba(255, 255, 255, 0.14);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+/* Marco con borde en degradado */
+.hero__frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  padding: 2px;
+  background: linear-gradient(160deg, var(--cream), var(--pink) 45%, var(--violet));
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.hero__photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---- Indicador de scroll ---- */
+.hero__scroll {
+  position: absolute;
+  left: 50%;
+  bottom: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  translate: -50% 0;
+  white-space: nowrap;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  transition: color var(--dur-fast) var(--ease-in-out);
+}
+
+.hero__scroll:hover {
+  color: var(--cream);
+}
+
+.hero__scroll-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--pink);
+  animation: scroll-nudge 1.8s var(--ease-in-out) infinite;
+}
+
+@keyframes scroll-nudge {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(6px);
+  }
+}
+
+/* ---- Escritorio: dos columnas ---- */
+@media (min-width: 900px) {
+  .hero__inner {
+    grid-template-columns: 1fr 1fr;
+    text-align: left;
+  }
+
+  .hero__content {
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero__haze,
+  .hero__name,
+  .hero__scroll-icon {
+    animation: none;
+  }
+}
