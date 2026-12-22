@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Copia estática de BrandLogo.tsx. Un favicon no puede leer variables CSS, así que los colores
+       son los valores de tokens.css: ink-900, sunset-pink, sunset-peach y cream.
+       Si cambian esos tokens, hay que actualizarlos aquí y regenerar favicon-32.png y apple-touch-icon.png. -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e9639b"/>
+      <stop offset="1" stop-color="#fec497"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feMorphology in="SourceAlpha" operator="dilate" radius="4" result="grown"/>
+      <feGaussianBlur in="grown" stdDeviation="12" result="blur"/>
+      <feFlood flood-color="#fff9cb" flood-opacity="0.9"/>
+      <feComposite in2="blur" operator="in" result="glow"/>
+      <feMerge>
+        <feMergeNode in="glow"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="#0c0d1b"/>
+  <rect x="20" y="20" width="472" height="472" rx="88" fill="url(#tile)"/>
+  <path filter="url(#glow)" fill-rule="evenodd" fill="#0c0d1b" d="M256 121 362 182V331L333 348V216L272 251V384L256 394 239 384V251L179 216V348L149 331V182ZM256 152 197 187 256 220 315 187Z"/>
+</svg>

@@ -1,0 +1,130 @@
+/*
+ * TOKENS DE DISEÑO
+ * Todo el color, la tipografía y el movimiento del sitio salen de aquí.
+ * Los valores vienen de docs/referencia-gta-vi.md (medidos en la web de referencia),
+ * salvo los marcados como "propio".
+ */
+:root {
+  /* ---------- Base oscura (índigo casi negro, medida) ---------- */
+  --ink-950: #07080f;
+  --ink-900: #0c0d1b;
+  --ink-850: #111222;
+  --ink-800: #18182d;
+  --ink-700: #1f1f38;
+  --ink-600: #2f2e52;
+  --ink-500: #38365d;
+
+  /* Tono ciruela medido (fondo del menú móvil y de la intro) */
+  --tone-plum: #4b2f54;
+
+  /* ---------- Texto ---------- */
+  --text: #ffffff;
+  --text-soft: #e5ddff; /* lavanda */
+  --text-muted: #ccc2f5; /* lila, fechas y secundarios */
+  --text-on-light: #0f0c1a;
+  --line: rgba(255, 255, 255, 0.12);
+  --line-strong: rgba(255, 255, 255, 0.24);
+
+  /* ---------- Pasteles de atardecer (medidos) ---------- */
+  --cream: #fff9cb; /* titulares condensados */
+  --pink: #ffb2c6; /* CTA */
+  --peach: #ffd4a8;
+  --lime: #e6ffa3;
+  --mint: #b8f0ea;
+  --lilac: #ccc2f5;
+
+  /* Degradado de texto de la sinopsis (medido) */
+  --sunset-pink: #e9639b;
+  --sunset-peach: #fec497;
+  /* Resplandor atardecer (medido) */
+  --glow-1: #ffbcb0;
+  --glow-2: #ca89b9;
+  --glow-3: #8b6fb3;
+
+  /* Acentos saturados (propio, del brief) para cielos y bordes grandes */
+  --cobalt: #2146c7;
+  --violet: #7a3fd1;
+  --magenta: #d6279b;
+  --hot-pink: #ff4f8b;
+  --orange: #ff7a3a;
+
+  /* Verde de la marca anterior (acento puntual opcional) */
+  --brand-teal: #01a58f;
+
+  /* ---------- Degradados ---------- */
+  --grad-page: linear-gradient(189deg, var(--ink-700) 0.55%, var(--ink-800) 30%, var(--ink-850) 65%, var(--ink-900) 100%);
+  --grad-card: linear-gradient(180deg, var(--ink-500) 0%, var(--ink-600) 30%, #252644 65%, var(--ink-700) 100%);
+  --grad-text: linear-gradient(0deg, var(--sunset-peach) 10%, var(--sunset-pink) 100%);
+  --grad-text-x: linear-gradient(90deg, var(--sunset-pink), var(--glow-1) 55%, var(--sunset-peach));
+  --grad-pastel-x: linear-gradient(90deg, var(--pink), var(--peach), var(--pink));
+  --grad-sunset: linear-gradient(180deg, var(--cobalt) 0%, var(--violet) 28%, var(--magenta) 52%, var(--hot-pink) 72%, var(--orange) 100%);
+  --grad-sunset-x: linear-gradient(90deg, var(--cobalt), var(--magenta), var(--hot-pink), var(--orange));
+  --grad-glow: radial-gradient(circle, var(--glow-1) 0%, var(--glow-2) 50%, var(--glow-3) 100%);
+  /* Cielo del hero: del índigo de la página al atardecer */
+  --grad-sky: linear-gradient(
+    180deg,
+    var(--ink-900) 0%,
+    #1b1a43 26%,
+    #34296a 46%,
+    #6b3a86 62%,
+    #b4508f 76%,
+    var(--sunset-pink) 86%,
+    var(--sunset-peach) 100%
+  );
+
+  /* ---------- Sombras de color ---------- */
+  --shadow-cta: 0 2px 53px rgba(255, 179, 199, 0.18);
+  --shadow-cta-hover: 0 2px 61px rgba(255, 179, 199, 0.32);
+  --shadow-card: 0 24px 60px -20px rgba(7, 8, 16, 0.8);
+  --shadow-card-focus: 0 0 14px rgba(255, 255, 255, 0.12), 0 16px 56px rgba(88, 54, 96, 0.7);
+  --shadow-inner-glow: inset 0 0 50px rgba(255, 189, 112, 0.12);
+
+  /* ---------- Logo e intro (cambiar aquí sin tocar componentes) ---------- */
+  --logo-frame: var(--ink-900);
+  --logo-tile-from: var(--sunset-pink); /* verde original: #2bdcc2 */
+  --logo-tile-to: var(--sunset-peach); /* verde original: #067865 */
+  --logo-glyph: var(--ink-900);
+  --logo-glow: var(--cream); /* original: #dffbf6 */
+  --splash-bg: radial-gradient(120% 90% at 50% 110%, var(--tone-plum) 0%, var(--ink-800) 45%, var(--ink-950) 100%);
+  --splash-aura: radial-gradient(circle, var(--sunset-pink) 0%, var(--glow-3) 35%, transparent 65%);
+  --splash-shine: rgba(255, 255, 255, 0.75);
+
+  /* ---------- Tipografía ---------- */
+  --font-display: 'Big Shoulders Display Variable', 'Arial Narrow', 'Roboto Condensed', sans-serif;
+  --font-body: 'Figtree Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+
+  --fs-xs: 0.8125rem;
+  --fs-sm: 0.9rem; /* ≈14.4px medido */
+  --fs-base: 1.0125rem; /* ≈16.2px medido */
+  --fs-lg: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+  --fs-synopsis: clamp(1.5rem, 1.05rem + 1.9vw, 2.25rem); /* 36px medido */
+  --fs-h3: clamp(2rem, 1.5rem + 1.8vw, 3.2rem); /* 46.8–54px medido */
+  --fs-h2: clamp(2.75rem, 1.8rem + 3.6vw, 4.05rem); /* 64.8px medido */
+  --fs-display: clamp(3.5rem, 1.6rem + 7.5vw, 8.5rem);
+  --fs-wide: clamp(1.75rem, 1rem + 3vw, 3.5rem);
+
+  --lh-tight: 0.95;
+  --lh-snug: 1.1;
+  --lh-body: 1.45;
+  --ls-tight: -0.02em;
+  --ls-body: -0.015em;
+  --ls-wide: 0.2em;
+
+  /* ---------- Forma ---------- */
+  --radius-pill: 1000px;
+  --radius-card: 25.2px; /* medido */
+  --radius-sm: 12.6px; /* medido */
+  --container: 1066px; /* ancho de contenido medido */
+  --container-wide: 1280px;
+  --gutter: clamp(1.25rem, 4vw, 2.5rem);
+  --header-h: 76px;
+  --bar-h: 44px;
+
+  /* ---------- Movimiento (medido) ---------- */
+  --ease-out: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-in-out: cubic-bezier(0.42, 0, 0.58, 1);
+  --dur-fast: 0.2s;
+  --dur: 0.3s;
+  --dur-slow: 0.5s;
+  --dur-fade: 1s;
+}

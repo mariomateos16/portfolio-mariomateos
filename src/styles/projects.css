@@ -1,0 +1,99 @@
+/* ============ REJILLA DE PROYECTOS ============ */
+.projects__grid {
+  display: grid;
+  gap: clamp(1.25rem, 2.5vw, 1.75rem);
+}
+
+.project-card {
+  display: flex;
+  flex-direction: column;
+  transition: box-shadow var(--dur-fade) var(--ease-out);
+}
+
+/* Foco: brillo de color en la tarjeta que cruza el centro (medido) */
+.project-card.is-focus {
+  box-shadow: var(--shadow-card-focus);
+}
+
+.project-card__media {
+  aspect-ratio: 16 / 10;
+  flex: none;
+}
+
+.project-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.85rem;
+  padding: clamp(1.5rem, 3vw, 2.25rem);
+}
+
+.project-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.project-card__desc {
+  font-size: var(--fs-sm);
+  color: var(--text-soft);
+  line-height: 1.5;
+}
+
+.project-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: auto;
+  padding-top: 0.5rem;
+}
+
+@media (min-width: 768px) {
+  .projects__grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .project-card--wide {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Tarjeta grande horizontal: texto a la izquierda, imagen a la derecha */
+@media (min-width: 1024px) {
+  .project-card--wide {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    min-height: 26.25rem; /* 420px medido */
+  }
+
+  .project-card--wide .project-card__media {
+    order: 2;
+    aspect-ratio: auto;
+    height: 100%;
+  }
+
+  /* La captura (≈2:1) se recorta en horizontal: se ancla a la izquierda, donde las webs
+     ponen el logo y el titular. */
+  .project-card--wide .project-card__media img {
+    object-position: 0% 50%;
+  }
+
+  .project-card--wide .project-card__body {
+    justify-content: center;
+    padding: 2.9rem; /* 46.8px medido */
+  }
+
+  /* Segunda tarjeta grande: imagen a la izquierda (ritmo alterno) */
+  .project-card--wide.project-card--reverse {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+
+  .project-card--wide.project-card--reverse .project-card__media {
+    order: 0;
+  }
+
+  .project-card--wide .project-card__title {
+    font-size: clamp(2.75rem, 1.5rem + 2.5vw, 3.8rem);
+  }
+}

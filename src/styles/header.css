@@ -1,0 +1,285 @@
+/* ============ CABECERA ============ */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  height: var(--header-h);
+  /* El hero queda debajo de la cabecera transparente */
+  margin-bottom: calc(-1 * var(--header-h));
+  border-bottom: 1px solid transparent;
+  transition:
+    background-color var(--dur) var(--ease-in-out),
+    border-color var(--dur) var(--ease-in-out),
+    backdrop-filter var(--dur) var(--ease-in-out);
+}
+
+.site-header.is-scrolled {
+  background-color: rgba(12, 13, 27, 0.72);
+  border-bottom-color: var(--line);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+}
+
+/* Logo | enlaces centrados | acciones: las columnas laterales miden lo mismo */
+.site-header__inner {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 1.5rem;
+  width: min(100% - 2 * var(--gutter), var(--container-wide));
+  height: 100%;
+  margin-inline: auto;
+}
+
+.site-header__logo {
+  justify-self: start;
+  display: block;
+  flex: none;
+  border-radius: 12px;
+}
+
+.site-header__logo-svg {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+/* Enlaces (escritorio) */
+.site-nav {
+  display: none;
+}
+
+.site-nav__list {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.site-nav__link {
+  position: relative;
+  display: block;
+  padding: 0.6rem 0.9rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-soft);
+  transition: color var(--dur-fast) var(--ease-in-out);
+}
+
+/* Subrayado animado en degradado */
+.site-nav__link::after {
+  content: '';
+  position: absolute;
+  left: 0.9rem;
+  right: 0.9rem;
+  bottom: 0.3rem;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--grad-text-x);
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform var(--dur-slow) var(--ease-out);
+}
+
+.site-nav__link:hover,
+.site-nav__link[aria-current='true'] {
+  color: var(--cream);
+}
+
+.site-nav__link:hover::after,
+.site-nav__link[aria-current='true']::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+.site-header__actions {
+  grid-column: 3;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* El CTA aparece cuando el primario del hero sale de pantalla */
+.site-header__cta {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-8px);
+  transition:
+    opacity var(--dur) var(--ease-out),
+    visibility var(--dur),
+    transform var(--dur-slow) var(--ease-out),
+    background-position var(--dur-slow) var(--ease-out),
+    box-shadow var(--dur-slow) var(--ease-out);
+}
+
+.site-header__cta.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+
+.site-header__cta.is-visible:hover {
+  transform: translateY(-2px);
+}
+
+/* Botón hamburguesa de dos barras (como la referencia) */
+.menu-toggle {
+  display: grid;
+  place-content: center;
+  gap: 6px;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  transition: background-color var(--dur-fast) var(--ease-in-out);
+}
+
+.menu-toggle:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.menu-toggle__bar {
+  display: block;
+  width: 1.6rem;
+  height: 4px;
+  background: var(--text);
+}
+
+@media (min-width: 1024px) {
+  .site-nav {
+    display: block;
+  }
+
+  .menu-toggle {
+    display: none;
+  }
+}
+
+/* ============ MENÚ A PANTALLA COMPLETA ============ */
+.mobile-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  grid-template-columns: 1fr;
+  background: var(--ink-900);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.4s var(--ease-out),
+    visibility 0.4s;
+}
+
+/* Al abrir, visibility cambia al instante (0s): en el primer fotograma de una transición
+   seguiría "hidden" y el foco inicial en el primer enlace no se aplicaría. */
+.mobile-menu.is-open {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.4s var(--ease-out),
+    visibility 0s;
+}
+
+.mobile-menu__art {
+  display: none;
+  place-items: center;
+  background: radial-gradient(60% 55% at 50% 45%, var(--tone-plum) 0%, var(--ink-800) 55%, var(--ink-900) 100%);
+}
+
+.mobile-menu__logo {
+  width: clamp(10rem, 22vw, 16rem);
+  height: auto;
+  transform: scale(0.85);
+  opacity: 0;
+  transition:
+    transform 0.9s var(--ease-out) 0.1s,
+    opacity 0.9s var(--ease-out) 0.1s;
+}
+
+.mobile-menu.is-open .mobile-menu__logo {
+  transform: none;
+  opacity: 1;
+}
+
+.mobile-menu__panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2.5rem;
+  padding: calc(var(--header-h) + 1rem) clamp(1.75rem, 7vw, 4rem) 2.5rem;
+  background: var(--grad-page);
+  overflow-y: auto;
+}
+
+.mobile-menu__close {
+  position: absolute;
+  top: 1rem;
+  right: clamp(1rem, 4vw, 2.5rem);
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--ink-600);
+  color: var(--text-muted);
+  transition:
+    background-color var(--dur-fast) var(--ease-in-out),
+    color var(--dur-fast) var(--ease-in-out);
+}
+
+.mobile-menu__close svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.mobile-menu__close:hover {
+  background: var(--ink-500);
+  color: var(--cream);
+}
+
+.mobile-menu__list {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.mobile-menu__list li {
+  overflow: hidden;
+}
+
+/* Enlaces enormes en condensada que entran escalonados */
+.mobile-menu__link {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-size: clamp(2.6rem, 11vw, 3.375rem);
+  font-weight: 800;
+  line-height: 1.05;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  transform: translateY(105%);
+  transition:
+    transform 0.7s var(--ease-out),
+    color var(--dur-fast) var(--ease-in-out);
+}
+
+.mobile-menu.is-open .mobile-menu__link {
+  transform: none;
+  transition-delay: calc(0.12s + var(--i) * 0.06s), 0s;
+}
+
+.mobile-menu__link:hover,
+.mobile-menu__link[aria-current='true'] {
+  color: var(--cream);
+}
+
+.mobile-menu__socials {
+  display: flex;
+  gap: 0.75rem;
+}
+
+@media (min-width: 768px) {
+  .mobile-menu {
+    grid-template-columns: 1fr minmax(24rem, 36rem);
+  }
+
+  .mobile-menu__art {
+    display: grid;
+  }
+}
