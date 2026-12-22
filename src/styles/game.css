@@ -681,6 +681,60 @@
   transform: translateX(1.3rem);
 }
 
+/* Elección entre varias opciones (calidad del mapa) */
+.setting--choice {
+  flex-wrap: wrap;
+  margin: 0;
+  border-width: 0 0 1px;
+  padding-inline: 0;
+  min-inline-size: 0;
+}
+
+.setting--choice legend {
+  float: left; /* deja que la leyenda participe en el flex del fieldset */
+  padding: 0;
+  max-width: 22rem;
+}
+
+.choice {
+  display: inline-flex;
+  flex: none;
+  border: 1px solid var(--ui-line-strong);
+  border-radius: 999px;
+  padding: 0.2rem;
+}
+
+.choice__option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: calc(var(--tap) - 0.4rem);
+  padding: 0 0.85rem;
+  border-radius: 999px;
+  font-size: var(--fs-ui-sm);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-in-out);
+}
+
+.choice__option input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choice__option:has(input:checked) {
+  background: var(--mission-accent);
+  color: var(--mission-accent-text);
+}
+
+.choice__option:has(input:focus-visible) {
+  outline: 2px solid var(--ui-text);
+  outline-offset: 2px;
+}
+
 .range {
   width: min(12rem, 45%);
   min-height: var(--tap);

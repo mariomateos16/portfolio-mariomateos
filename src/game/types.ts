@@ -1,3 +1,5 @@
+import type { MapQuality } from '../map/quality'
+
 export interface Save {
   /** 1..5 para ranuras; 0 = invitado (no se guarda). */
   id: number
@@ -26,6 +28,8 @@ export interface Settings {
   /** 0..1 */
   volume: number
   reduceMotion: boolean
+  /** Calidad del mapa 3D (src/map/quality.ts). Añadido en la versión 3 del guardado; si falta, «auto». */
+  mapQuality: MapQuality
 }
 
 export const SLOT_COUNT = 5

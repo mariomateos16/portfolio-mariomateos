@@ -9,7 +9,11 @@ import baseUrl from './data/base.geojson?url'
 import buildingsUrl from './data/buildings.geojson?url'
 import roadsUrl from './data/roads.geojson?url'
 import treesUrl from './data/trees.geojson?url'
+import liteBaseUrl from './data/lite/base.json?url'
+import liteBuildingsUrl from './data/lite/buildings.json?url'
+import liteRoadsUrl from './data/lite/roads.json?url'
 import { VIEW_LIMITS } from './camera'
+import type { ResolvedQuality } from './quality'
 import { WORLD_H, WORLD_W, worldBounds, worldToLngLat } from './projection'
 import { buildCityStyle, readMapColors } from './style'
 
@@ -28,14 +32,20 @@ export const CITY_BOUNDS = worldBounds(VIEW_LIMITS.x0, VIEW_LIMITS.y0, VIEW_LIMI
 export interface CreateCityMapOptions extends Partial<Omit<MapOptions, 'container' | 'style'>> {
   /** Para capturas (city:preview): conserva el búfer para poder leer el lienzo. */
   capture?: boolean
+  /** «lite»: solo descarga los datos de data/lite/ y usa el estilo ligero (quality.ts). */
+  quality?: ResolvedQuality
 }
 
 export function createCityMap(container: HTMLElement, options: CreateCityMapOptions = {}): MapLibreMap {
-  const { capture = false, ...rest } = options
+  const { capture = false, quality = 'high', ...rest } = options
+  const sources =
+    quality === 'lite'
+      ? { base: liteBaseUrl, roads: liteRoadsUrl, buildings: liteBuildingsUrl }
+      : { base: baseUrl, roads: roadsUrl, buildings: buildingsUrl, trees: treesUrl }
   const touch = window.matchMedia('(pointer: coarse)').matches
   return new MapLibreMap({
     container,
-    style: buildCityStyle({ base: baseUrl, roads: roadsUrl, buildings: buildingsUrl, trees: treesUrl }, readMapColors(container)),
+    style: buildCityStyle(sources, readMapColors(container), quality === 'lite'),
     center: worldToLngLat(WORLD_W / 2, WORLD_H / 2),
     zoom: 15,
     pitch: DEFAULT_PITCH,

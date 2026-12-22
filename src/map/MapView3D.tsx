@@ -10,12 +10,14 @@ import HiddenCube from '../components/game/HiddenCube'
 import MapPin from '../components/game/MapPin'
 import PlayerMarker from '../components/game/PlayerMarker'
 import type { MapPoint } from '../game/missions'
+import { useGame } from '../game/store'
 import { useReducedMotion } from '../hooks/useReducedMotion'
 import { initialZoom } from './camera'
 import { createCityMap, DEFAULT_PITCH, type MapLibreMap } from './createCityMap'
 import { headingOf } from './headingOf'
 import { MAP_CUBE, placeLabels } from './places'
 import { worldToLngLat, type LngLatTuple } from './projection'
+import { resolveQuality } from './quality'
 import type { Route } from './routing'
 import type { MapCamera, MapViewHandle, MapViewProps } from './types'
 
@@ -129,6 +131,9 @@ function MapView3D({
     if (!container) return
     let map: MapLibreMap
     const start = latest.current.startCamera?.() ?? null
+    // Se lee al crear el mapa: cambiar el ajuste se aplica la próxima vez que se abre
+    const quality = resolveQuality(useGame.getState().settings.mapQuality)
+    container.dataset.quality = quality
     try {
       map = createCityMap(container, {
         center: ll(start?.center ?? startAt.current),
@@ -140,6 +145,7 @@ function MapView3D({
         pitchWithRotate: false,
         touchPitch: false,
         doubleClickZoom: true,
+        quality,
       })
     } catch (error) {
       latest.current.onFail?.(error instanceof Error ? error.message : 'WebGL no disponible')

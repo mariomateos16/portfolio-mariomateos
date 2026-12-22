@@ -1,12 +1,13 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { createSafeStorage } from './storage'
+import { MAP_QUALITIES } from '../map/quality'
 import { SLOT_COUNT, type Save, type Settings } from './types'
 
 /** Clave versionada en localStorage. Si cambia el esquema: subir STORE_VERSION y migrar. */
 export const STORAGE_KEY = 'mm-saves-v1'
 // v2 (mapa 3D): las partidas ganan playTimeMs y playerAt. Las v1 se migran con valores por defecto.
-const STORE_VERSION = 2
+const STORE_VERSION = 3
 
 interface PersistedState {
   /** Índice 0 = ranura 1. null = vacía. */
@@ -43,7 +44,7 @@ interface GameState extends PersistedState {
   resetAll: () => void
 }
 
-export const defaultSettings: Settings = { muted: false, volume: 0.6, reduceMotion: false }
+export const defaultSettings: Settings = { muted: false, volume: 0.6, reduceMotion: false, mapQuality: 'auto' }
 
 const emptySlots = (): (Save | null)[] => Array.from({ length: SLOT_COUNT }, () => null)
 
@@ -105,6 +106,8 @@ function sanitizeSettings(value: unknown): Settings {
     muted: value.muted === true,
     volume,
     reduceMotion: value.reduceMotion === true,
+    // v3: campo nuevo; los guardados v2 no lo tienen y quedan en «auto»
+    mapQuality: MAP_QUALITIES.find((q) => q === value.mapQuality) ?? defaultSettings.mapQuality,
   }
 }
 

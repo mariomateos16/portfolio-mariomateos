@@ -27,7 +27,8 @@ export interface CitySources {
   base: string
   roads: string
   buildings: string
-  trees: string
+  /** Solo en calidad alta: la ligera no tiene árboles. */
+  trees?: string
 }
 
 /**
@@ -53,7 +54,13 @@ const kind = (...kinds: string[]): ExpressionSpecification => ['in', ['get', 'k'
 const roadClass = (...classes: string[]): ExpressionSpecification => ['in', ['get', 'c'], ['literal', classes]]
 const btype = (...types: string[]): ExpressionSpecification => ['in', ['get', 't'], ['literal', types]]
 
-export function buildCityStyle(sources: CitySources, c: MapColors): StyleSpecification {
+/** Altura a partir de la cual, en calidad ligera, un edificio se extruye también de lejos. */
+const LITE_TALL = 12
+/** Zoom desde el que, en calidad ligera, se extruye todo. */
+const LITE_FULL_ZOOM = 15
+
+/** lite: estilo de la calidad ligera (quality.ts): sin árboles, plazas ni tejados, y lo bajo plano de lejos. */
+export function buildCityStyle(sources: CitySources, c: MapColors, lite = false): StyleSpecification {
   const fill = (id: string, filter: ExpressionSpecification, color: string, extra: Partial<{ outline: string; minzoom: number; opacity: number }> = {}): LayerSpecification => ({
     id,
     type: 'fill',
@@ -105,6 +112,43 @@ export function buildCityStyle(sources: CitySources, c: MapColors): StyleSpecifi
   const height: ExpressionSpecification = ['interpolate', ['linear'], ['zoom'], 13.6, 0, 14.6, scaled('h')]
   const base: ExpressionSpecification = ['interpolate', ['linear'], ['zoom'], 13.6, 0, 14.6, ['case', ['has', 'b'], scaled('b'), 0]]
 
+  const extrusion = (id: string, filter: ExpressionSpecification, h: ExpressionSpecification, b: ExpressionSpecification | number, minzoom?: number): LayerSpecification => ({
+    id,
+    type: 'fill-extrusion',
+    source: 'buildings',
+    filter,
+    ...(minzoom ? { minzoom } : {}),
+    paint: {
+      'fill-extrusion-color': buildingColor,
+      'fill-extrusion-height': h,
+      'fill-extrusion-base': b,
+      'fill-extrusion-vertical-gradient': true,
+    },
+  })
+  const harbourTypes = btype('boat', 'ship', 'container', 'crane')
+  const harbourHeight: ExpressionSpecification = ['+', 1, ['*', EXAGGERATION, ['get', 'h']]]
+  const harbourBase: ExpressionSpecification = ['*', EXAGGERATION, ['coalesce', ['get', 'b'], 0]]
+  const fullBuildings: LayerSpecification[] = [
+    extrusion('buildings', ['!', btype('roof', 'boat', 'ship', 'container', 'crane')], height, base),
+    extrusion('harbour', harbourTypes, harbourHeight, harbourBase, 13.8),
+    extrusion('roof-details', btype('roof'), scaled('h'), scaled('b'), 16),
+  ]
+  // Ligera: de lejos solo se extruye lo alto; lo bajo y el puerto, planos con su color (siguen distinguiéndose).
+  const low: ExpressionSpecification = ['<', ['coalesce', ['get', 'h'], 0], LITE_TALL]
+  const liteBuildings: LayerSpecification[] = [
+    {
+      id: 'buildings-flat',
+      type: 'fill',
+      source: 'buildings',
+      maxzoom: LITE_FULL_ZOOM,
+      filter: ['any', harbourTypes, low],
+      paint: { 'fill-color': buildingColor, 'fill-outline-color': c['street-edge'] },
+    },
+    extrusion('buildings', ['all', ['!', harbourTypes], ['!', low]], height, base),
+    extrusion('buildings-low', ['all', ['!', harbourTypes], low], scaled('h'), 0, LITE_FULL_ZOOM),
+    extrusion('harbour', harbourTypes, harbourHeight, harbourBase, LITE_FULL_ZOOM),
+  ]
+
   // Marcas de la autovía (desplazadas respecto al eje): carriles discontinuos y bordes continuos.
   const offset = (m: number) => meters(m)
   const mark = (id: string, off: number, dashed: boolean): LayerSpecification =>
@@ -117,7 +161,7 @@ export function buildCityStyle(sources: CitySources, c: MapColors): StyleSpecifi
       base: { type: 'geojson', data: sources.base, tolerance: 0.2 },
       roads: { type: 'geojson', data: sources.roads, tolerance: 0.2 },
       buildings: { type: 'geojson', data: sources.buildings, tolerance: 0.2 },
-      trees: { type: 'geojson', data: sources.trees },
+      ...(sources.trees ? { trees: { type: 'geojson', data: sources.trees } as const } : {}),
       route: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
       target: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
     },
@@ -166,7 +210,7 @@ export function buildCityStyle(sources: CitySources, c: MapColors): StyleSpecifi
       fill('helipad-mark', kind('mark'), c.mark),
 
       road('paths', roadClass('path'), c.path, metersMin(2.4, 0.8), { 'line-dasharray': [2, 1] }, 14),
-      road('stalls', roadClass('stall'), c.stall, metersMin(0.3, 0.5), {}, 16),
+      ...(lite ? [] : [road('stalls', roadClass('stall'), c.stall, metersMin(0.3, 0.5), {}, 16)]),
 
       // Carreteras: borde + relleno, de menor a mayor jerarquía
       road('service-edge', roadClass('sv'), c['street-edge'], meters(7), {}, 14),
@@ -179,32 +223,37 @@ export function buildCityStyle(sources: CitySources, c: MapColors): StyleSpecifi
       road('avenue', roadClass('av'), c.street, meters(17.8)),
       road('avenue-line', roadClass('av'), c['street-edge'], metersMin(0.4, 0.5), { 'line-dasharray': [5, 4] }, 15.5),
 
-      {
-        id: 'trees-shadow',
-        type: 'circle',
-        source: 'trees',
-        minzoom: 13.5,
-        paint: {
-          'circle-color': c.shadow,
-          'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 12, ['*', ['get', 's'], (5 * 4096) / 78271.5], 22, ['*', ['get', 's'], (5 * 4194304) / 78271.5]],
-          'circle-translate': [1.5, 2],
-          'circle-pitch-alignment': 'map',
-          'circle-blur': 0.4,
-        },
-      },
-      {
-        id: 'trees',
-        type: 'circle',
-        source: 'trees',
-        minzoom: 13.5,
-        paint: {
-          'circle-color': c.tree,
-          'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 12, ['*', ['get', 's'], (4.4 * 4096) / 78271.5], 22, ['*', ['get', 's'], (4.4 * 4194304) / 78271.5]],
-          'circle-stroke-color': c.green,
-          'circle-stroke-width': metersMin(0.8, 0.3),
-          'circle-pitch-alignment': 'map',
-        },
-      },
+      // Árboles (solo calidad alta)
+      ...(sources.trees
+        ? ([
+          {
+            id: 'trees-shadow',
+            type: 'circle',
+            source: 'trees',
+            minzoom: 13.5,
+            paint: {
+              'circle-color': c.shadow,
+              'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 12, ['*', ['get', 's'], (5 * 4096) / 78271.5], 22, ['*', ['get', 's'], (5 * 4194304) / 78271.5]],
+              'circle-translate': [1.5, 2],
+              'circle-pitch-alignment': 'map',
+              'circle-blur': 0.4,
+            },
+          },
+          {
+            id: 'trees',
+            type: 'circle',
+            source: 'trees',
+            minzoom: 13.5,
+            paint: {
+              'circle-color': c.tree,
+              'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 12, ['*', ['get', 's'], (4.4 * 4096) / 78271.5], 22, ['*', ['get', 's'], (4.4 * 4194304) / 78271.5]],
+              'circle-stroke-color': c.green,
+              'circle-stroke-width': metersMin(0.8, 0.3),
+              'circle-pitch-alignment': 'map',
+            },
+          },
+          ] as LayerSpecification[])
+        : []),
 
       // Autovía y enlaces (por encima de todo: pasos elevados con sombra)
       road('ramp-shadow', roadClass('ramp'), c.shadow, meters(11), { 'line-translate': [3, 4], 'line-blur': 3 }),
@@ -249,45 +298,7 @@ export function buildCityStyle(sources: CitySources, c: MapColors): StyleSpecifi
       },
 
       // Edificios
-      {
-        id: 'buildings',
-        type: 'fill-extrusion',
-        source: 'buildings',
-        filter: ['!', btype('roof', 'boat', 'ship', 'container', 'crane')],
-        paint: {
-          'fill-extrusion-color': buildingColor,
-          'fill-extrusion-height': height,
-          'fill-extrusion-base': base,
-          'fill-extrusion-vertical-gradient': true,
-          'fill-extrusion-opacity': 1,
-        },
-      },
-      {
-        id: 'harbour',
-        type: 'fill-extrusion',
-        source: 'buildings',
-        minzoom: 13.8,
-        filter: btype('boat', 'ship', 'container', 'crane'),
-        paint: {
-          'fill-extrusion-color': buildingColor,
-          'fill-extrusion-height': ['+', 1, ['*', EXAGGERATION, ['get', 'h']]],
-          'fill-extrusion-base': ['*', EXAGGERATION, ['coalesce', ['get', 'b'], 0]],
-          'fill-extrusion-vertical-gradient': true,
-        },
-      },
-      {
-        id: 'roof-details',
-        type: 'fill-extrusion',
-        source: 'buildings',
-        minzoom: 16,
-        filter: btype('roof'),
-        paint: {
-          'fill-extrusion-color': buildingColor,
-          'fill-extrusion-height': scaled('h'),
-          'fill-extrusion-base': scaled('b'),
-          'fill-extrusion-vertical-gradient': true,
-        },
-      },
+      ...(lite ? liteBuildings : fullBuildings),
 
       // Zona de destino (círculo azul translúcido con núcleo)
       {
