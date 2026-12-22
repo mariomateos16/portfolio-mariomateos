@@ -136,3 +136,15 @@ src/
 15. **Sin transición en la carga directa:** si la página se abre directamente en una ruta (primera entrada del historial), la pantalla aparece sin fundido ni iris, para que el contenido se pinte cuanto antes (LCP). Las transiciones solo se ven al navegar dentro del juego.
 16. **Avisos y GSAP fuera del chunk principal:** `ToastHost` se carga con `React.lazy`, así el menú inicial no descarga GSAP antes de tiempo.
 17. **Despliegue SPA:** `public/_redirects` (Netlify) y `rewrites` en `vercel.json` sirven `index.html` en cualquier ruta, para que los enlaces directos y las recargas funcionen.
+
+## 7. Mapa 3D (rama `feat/mapa-3d`)
+
+El juego anterior al mapa 3D está en `main` y en la etiqueta `pre-mapa-3d`.
+
+18. **Se levanta la restricción "sin librerías de mapas"** para usar **MapLibre GL JS** (`maplibre-gl` 6, BSD-3). Lo pide el brief del mapa 3D. Sin red: el estilo es un objeto JS, no hay teselas, `glyphs` ni `sprite`, y los rótulos y pines son HTML.
+19. **Motor A (MapLibre), elegido tras el spike de la fase 1.** Prueba: unos 5.800 edificios extruidos (hasta 146 m), una cuadrícula de calles con borde, inclinación de 30° y animación de cámara a 45°, en el Chrome del equipo (Intel UHD integrada, ANGLE D3D11):
+    - escritorio 1440×900: 38–58 fps (sin capas: 76);
+    - móvil emulado 390×844 a ×3 con CPU ×4: 22–27 fps a resolución completa, **57–58 fps con `pixelRatio` limitado a 1,5**;
+    - peticiones externas: 0.
+    Cumple el mínimo de 45 fps si se limita la densidad de píxeles, así que la alternativa B (Three.js) no hace falta. Se limita `pixelRatio` a 1,5 en pantallas táctiles y a 2 en el resto.
+20. **Worker de MapLibre:** la versión 6 es ESM y carga su worker al lado de su propio archivo. Al empaquetarla se indica su URL con `setWorkerUrl` y `?url`, así que sale como archivo propio en `dist/assets`.
