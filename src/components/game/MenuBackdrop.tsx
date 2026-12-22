@@ -3,10 +3,13 @@ import yo from '../../assets/img/opt/yo-400.webp'
 import { projects } from '../../data/projects'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
 
+const CITY_BACKDROP = `${import.meta.env.BASE_URL}map/preview-backdrop.webp`
+
 /**
  * Fondo de los menús: mi foto y capturas de mis proyectos, muy desenfocadas y con velo
  * (como el fondo desenfocado de la referencia, pero con material propio).
- * Parallax mínimo con el ratón, desactivado con movimiento reducido.
+ * Parallax mínimo con el ratón, desactivado con movimiento reducido. La variante `save` usa la
+ * miniatura inclinada de la ciudad del mapa.
  */
 function MenuBackdrop({ variant = 'dark' }: { variant?: 'dark' | 'save' }) {
   const artRef = useRef<HTMLDivElement>(null)
@@ -38,11 +41,8 @@ function MenuBackdrop({ variant = 'dark' }: { variant?: 'dark' | 'save' }) {
   if (variant === 'save') {
     return (
       <div className="backdrop backdrop--save" aria-hidden="true">
-        <svg className="backdrop__skyline" viewBox="0 0 800 300" preserveAspectRatio="xMaxYMax meet" focusable="false">
-          {/* Siluetas propias: skyline y cubos */}
-          <path d="M0 300V190h40v-40h30v60h25V120h50v180zM160 300V160h35V90h45v210zM260 300V140l40-30 40 30v160zM360 300V60h60v240zM440 300V170h30v-30h40v160zM530 300V110h55v190zM600 300V180h40v120zM660 300V80l35-25 35 25v220zM745 300V150h55v150z" />
-          <path d="M520 70 545 56l25 14v28l-25 14-25-14z M610 30l18-10 18 10v20l-18 10-18-10z" />
-        </svg>
+        {/* La ciudad del mapa (npm run city:preview), teñida con el degradado de la pantalla */}
+        <img className="backdrop__city" src={CITY_BACKDROP} alt="" width={1600} height={900} decoding="async" />
       </div>
     )
   }

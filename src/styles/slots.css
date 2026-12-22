@@ -98,26 +98,39 @@
   text-transform: uppercase;
 }
 
+/* Miniatura del mundo entero (1600 × 1000): los puntos se colocan en % sobre ella */
 .save-preview__art {
-  aspect-ratio: 16 / 9;
+  position: relative;
+  aspect-ratio: 16 / 10;
   overflow: hidden;
-  background: var(--map-land);
+  background: var(--map-deep);
   box-shadow: var(--ui-shadow);
 }
 
 .save-preview__map {
+  display: block;
   width: 100%;
   height: 100%;
 }
 
 .save-preview__dot {
-  fill: var(--pin);
-  stroke: var(--pin-ring);
-  stroke-width: 6;
+  position: absolute;
+  width: 0.55rem;
+  height: 0.55rem;
+  border: 2px solid var(--pin-ring);
+  border-radius: 50%;
+  background: var(--map-pin-icon);
+  translate: -50% -50%;
+}
+
+.save-preview__dot.is-main {
+  width: 0.95rem;
+  height: 0.95rem;
+  background: var(--map-pin-main);
 }
 
 .save-preview__dot.is-done {
-  fill: var(--pin-done);
+  background: var(--pin-done);
 }
 
 .save-preview__stats {

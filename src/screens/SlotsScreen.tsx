@@ -13,8 +13,10 @@ import { progressOf } from '../game/progress'
 import { selectContinueSlot, useGame } from '../game/store'
 import { SLOT_COUNT, type Save } from '../game/types'
 import { useDocumentMeta, useEscape } from '../hooks/useGameHooks'
-import CityMapFlat from '../map/CityMapFlat'
+import { WORLD_H, WORLD_W } from '../map/projection'
 import '../styles/slots.css'
+
+const CITY_PREVIEW = `${import.meta.env.BASE_URL}map/preview-city.webp`
 
 type Pending = { kind: 'overwrite' | 'delete'; slot: number } | null
 
@@ -24,23 +26,19 @@ function SavePreview({ slot, save }: { slot: number; save: Save | null }) {
     <aside className="save-preview" aria-live="polite" aria-label="Vista previa de la ranura">
       <h2 className="save-preview__title">{save ? `Partida ${slot} (${progress.percent} %)` : `Ranura ${slot}`}</h2>
       <div className="save-preview__art">
-        <CityMapFlat className="save-preview__map" labels={false}>
-          {[...mainMissions, ...sideMissions].map((mission) => {
-            const done = save
-              ? save.completedMissions.includes(mission.id) || save.completedSide.includes(mission.id)
-              : false
-            const main = mainMissions.some((item) => item.id === mission.id)
-            return (
-              <circle
-                key={mission.id}
-                cx={mission.pin.x}
-                cy={mission.pin.y}
-                r={main ? 34 : 18}
-                className={`save-preview__dot${done ? ' is-done' : ''}`}
-              />
-            )
-          })}
-        </CityMapFlat>
+        {/* Miniatura generada con `npm run city:preview`: cenital y exactamente del tamaño del mundo */}
+        <img className="save-preview__map" src={CITY_PREVIEW} alt="" width={1280} height={800} decoding="async" />
+        {[...mainMissions, ...sideMissions].map((mission) => {
+          const done = save ? save.completedMissions.includes(mission.id) || save.completedSide.includes(mission.id) : false
+          const main = mainMissions.some((item) => item.id === mission.id)
+          return (
+            <span
+              key={mission.id}
+              className={`save-preview__dot${main ? ' is-main' : ''}${done ? ' is-done' : ''}`}
+              style={{ left: `${(mission.pin.x / WORLD_W) * 100}%`, top: `${(mission.pin.y / WORLD_H) * 100}%` }}
+            />
+          )
+        })}
       </div>
       {save ? (
         <dl className="save-preview__stats">

@@ -160,7 +160,6 @@
 
   /* ---------- Pantalla de partidas ---------- */
   --save-bg: linear-gradient(160deg, #b0449f 0%, #7d2d96 100%);
-  --save-silhouette: rgba(70, 18, 92, 0.42);
   --save-line: rgba(255, 255, 255, 0.22);
   --save-muted: #f3dcf5; /* sobre el magenta, contraste AA */
 
