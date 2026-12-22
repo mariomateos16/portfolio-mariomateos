@@ -9,6 +9,8 @@ import baseUrl from './data/base.geojson?url'
 import buildingsUrl from './data/buildings.geojson?url'
 import roadsUrl from './data/roads.geojson?url'
 import treesUrl from './data/trees.geojson?url'
+import highwayUrl from './data/highway.geojson?url'
+import liteHighwayUrl from './data/lite/highway.json?url'
 import liteBaseUrl from './data/lite/base.json?url'
 import liteBuildingsUrl from './data/lite/buildings.json?url'
 import liteRoadsUrl from './data/lite/roads.json?url'
@@ -40,8 +42,8 @@ export function createCityMap(container: HTMLElement, options: CreateCityMapOpti
   const { capture = false, quality = 'high', ...rest } = options
   const sources =
     quality === 'lite'
-      ? { base: liteBaseUrl, roads: liteRoadsUrl, buildings: liteBuildingsUrl }
-      : { base: baseUrl, roads: roadsUrl, buildings: buildingsUrl, trees: treesUrl }
+      ? { base: liteBaseUrl, roads: liteRoadsUrl, buildings: liteBuildingsUrl, highway: liteHighwayUrl }
+      : { base: baseUrl, roads: roadsUrl, buildings: buildingsUrl, highway: highwayUrl, trees: treesUrl }
   const touch = window.matchMedia('(pointer: coarse)').matches
   return new MapLibreMap({
     container,

@@ -216,6 +216,22 @@ export function distToPolyline(p: Pair, line: Pair[]) {
   return best
 }
 
+/** Simplificación de Douglas-Peucker (conserva los extremos). */
+export function douglasPeucker(points: Pair[], tolerance: number): Pair[] {
+  if (points.length <= 2) return points
+  let worst = 0
+  let index = 0
+  for (let i = 1; i < points.length - 1; i++) {
+    const d = distToSegment(points[i], points[0], points[points.length - 1])
+    if (d > worst) {
+      worst = d
+      index = i
+    }
+  }
+  if (worst <= tolerance) return [points[0], points[points.length - 1]]
+  return [...douglasPeucker(points.slice(0, index + 1), tolerance).slice(0, -1), ...douglasPeucker(points.slice(index), tolerance)]
+}
+
 /** Polígono "engordado" de una polilínea: rectángulos por tramo + octógonos en las uniones. */
 export function bufferLine(line: Pair[], half: number): MultiPolygon {
   const parts: Polygon[] = []

@@ -10,6 +10,7 @@
 import { homePoint, mainMissions, sideMissions } from '../../src/game/missions'
 import { MAP_CUBE } from '../../src/map/places'
 import { worldToLngLat } from '../../src/map/projection'
+import { highwayPieces } from './highway'
 import {
   type Box,
   type MultiPolygon,
@@ -190,6 +191,7 @@ export interface CityStats {
   graphNodes: number
   graphEdges: number
   trees: number
+  highwayPieces: number
 }
 
 export function generateCity(seed = DEFAULT_SEED): { files: CityFiles; stats: CityStats } {
@@ -226,6 +228,8 @@ export function generateCity(seed = DEFAULT_SEED): { files: CityFiles; stats: Ci
   ]
   for (const ramp of ramps) roads.push(line({ c: 'ramp' }, ramp))
   const rampBuffer = union(...ramps.map((ramp) => bufferLine(ramp, RAMP_HALF + 1)))
+  // Paso elevado con volumen (tablero, asfalto, pretiles, marcas, pilares y rampas)
+  const highway = highwayPieces(highwayLine, HIGHWAY_HALF, ramps, RAMP_HALF).map(({ props, multi }) => feature(props, multi))
 
   const roundabout = ellipse(homePoint.x, homePoint.y, ROUNDABOUT_R, ROUNDABOUT_R, 36)
   const roundaboutDisc: MultiPolygon = [[ellipse(homePoint.x, homePoint.y, ROUNDABOUT_R, ROUNDABOUT_R, 36)]]
@@ -763,6 +767,7 @@ export function generateCity(seed = DEFAULT_SEED): { files: CityFiles; stats: Ci
     'roads.geojson': fc(roads),
     'buildings.geojson': fc(buildings),
     'trees.geojson': fc(trees),
+    'highway.geojson': fc(highway),
     'roads-graph.json': JSON.stringify(graph),
   }
   return {
@@ -775,6 +780,7 @@ export function generateCity(seed = DEFAULT_SEED): { files: CityFiles; stats: Ci
       graphNodes: graph.nodes.length / 2,
       graphEdges: graph.edges.length / 2,
       trees: trees.length,
+      highwayPieces: highway.length,
     },
   }
 }

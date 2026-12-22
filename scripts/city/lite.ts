@@ -6,12 +6,13 @@
  * - Sin árboles ni detalles de cubierta.
  * - Casas que se tocan, unidas en hileras; las sueltas muy pequeñas (< 30 u² = 120 m²), fuera.
  * - Contenedores fusionados en bloques por fila.
+ * - Paso elevado sin marcas viales.
  * - Geometría simplificada (Douglas-Peucker, 0,6 u) y coordenadas con 5 decimales (~1 m).
  * Siguen los 9 tipos de edificio que se ven a simple vista (casa, bloque, esquina, torre, podio,
  * comercio, nave, singular y contenedor), además de barcos, buques y grúas.
  */
 import { lngLatToWorld, worldToLngLat } from '../../src/map/projection'
-import { distToSegment, pointInMulti, polygonArea, ringCentroid, union, type MultiPolygon, type Pair, type Polygon, type Ring } from './geometry'
+import { douglasPeucker, pointInMulti, polygonArea, ringCentroid, union, type MultiPolygon, type Pair, type Polygon, type Ring } from './geometry'
 
 type Props = Record<string, string | number>
 type Geometry = { type: 'Polygon'; coordinates: Pair[][] } | { type: 'MultiPolygon'; coordinates: Pair[][][] } | { type: string; coordinates: unknown }
@@ -48,21 +49,6 @@ function polygonsOf(feature: Feature): Polygon[] {
 }
 
 /* ---------- Simplificación ---------- */
-function douglasPeucker(points: Pair[], tolerance: number): Pair[] {
-  if (points.length <= 2) return points
-  let worst = 0
-  let index = 0
-  for (let i = 1; i < points.length - 1; i++) {
-    const d = distToSegment(points[i], points[0], points[points.length - 1])
-    if (d > worst) {
-      worst = d
-      index = i
-    }
-  }
-  if (worst <= tolerance) return [points[0], points[points.length - 1]]
-  return [...douglasPeucker(points.slice(0, index + 1), tolerance).slice(0, -1), ...douglasPeucker(points.slice(index), tolerance)]
-}
-
 /** Anillo cerrado simplificado (o null si se queda sin área). */
 function simplifyRing(ring: Ring, tolerance: number): Ring | null {
   if (ring.length <= 5) return ring // rectángulos: nada que quitar
@@ -145,6 +131,7 @@ export function liteFiles(full: Record<string, string>): { files: Record<string,
   const base = parse(full['base.geojson'])
   const roads = parse(full['roads.geojson'])
   const buildings = parse(full['buildings.geojson'])
+  const highway = parse(full['highway.geojson'])
 
   const kept: Feature[] = []
   const houses: Feature[] = []
@@ -171,6 +158,8 @@ export function liteFiles(full: Record<string, string>): { files: Record<string,
       'lite/base.json': write(liteBase),
       'lite/roads.json': write(liteRoads),
       'lite/buildings.json': write(liteBuildings),
+      // Paso elevado sin marcas viales (de lejos miden menos de un píxel); con tablero, pretiles y pilares
+      'lite/highway.json': write(highway.features.filter((f) => f.properties.p !== 'mark').map((f) => lighten(f, 0.1))),
     },
     stats: { buildings: liteBuildings.length, byType },
   }

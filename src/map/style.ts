@@ -27,6 +27,8 @@ export interface CitySources {
   base: string
   roads: string
   buildings: string
+  /** Paso elevado de la autovía (scripts/city/highway.ts) */
+  highway: string
   /** Solo en calidad alta: la ligera no tiene árboles. */
   trees?: string
 }
@@ -125,6 +127,27 @@ export function buildCityStyle(sources: CitySources, c: MapColors, lite = false)
       'fill-extrusion-vertical-gradient': true,
     },
   })
+  // Paso elevado (alturas reales en metros: siempre por encima de las calles)
+  const hwPart = (p: string, id: string, color: string, minzoom?: number): LayerSpecification => ({
+    id,
+    type: 'fill-extrusion',
+    source: 'highway',
+    filter: ['==', ['get', 'p'], p],
+    ...(minzoom ? { minzoom } : {}),
+    paint: {
+      'fill-extrusion-color': color,
+      'fill-extrusion-height': ['get', 'h'],
+      'fill-extrusion-base': ['get', 'b'],
+      'fill-extrusion-vertical-gradient': false,
+    },
+  })
+  const highwayLayers: LayerSpecification[] = [
+    hwPart('pillar', 'hw-pillars', c['highway-edge']),
+    hwPart('deck', 'hw-deck', c['highway-edge']),
+    hwPart('top', 'hw-top', c.highway),
+    hwPart('barrier', 'hw-barrier', c.median),
+    ...(lite ? [] : [hwPart('mark', 'hw-marks', c['highway-mark'], 15.2)]),
+  ]
   const harbourTypes = btype('boat', 'ship', 'container', 'crane')
   const harbourHeight: ExpressionSpecification = ['+', 1, ['*', EXAGGERATION, ['get', 'h']]]
   const harbourBase: ExpressionSpecification = ['*', EXAGGERATION, ['coalesce', ['get', 'b'], 0]]
@@ -149,11 +172,6 @@ export function buildCityStyle(sources: CitySources, c: MapColors, lite = false)
     extrusion('harbour', harbourTypes, harbourHeight, harbourBase, LITE_FULL_ZOOM),
   ]
 
-  // Marcas de la autovía (desplazadas respecto al eje): carriles discontinuos y bordes continuos.
-  const offset = (m: number) => meters(m)
-  const mark = (id: string, off: number, dashed: boolean): LayerSpecification =>
-    road(id, roadClass('hw'), c['highway-mark'], metersMin(0.45, 0.6), { 'line-offset': offset(off), ...(dashed ? { 'line-dasharray': [3, 3] } : {}) }, 14.2)
-
   return {
     version: 8,
     name: 'Ciudad del portafolio-juego',
@@ -161,6 +179,7 @@ export function buildCityStyle(sources: CitySources, c: MapColors, lite = false)
       base: { type: 'geojson', data: sources.base, tolerance: 0.2 },
       roads: { type: 'geojson', data: sources.roads, tolerance: 0.2 },
       buildings: { type: 'geojson', data: sources.buildings, tolerance: 0.2 },
+      highway: { type: 'geojson', data: sources.highway, tolerance: 0.1 },
       ...(sources.trees ? { trees: { type: 'geojson', data: sources.trees } as const } : {}),
       route: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
       target: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
@@ -255,21 +274,12 @@ export function buildCityStyle(sources: CitySources, c: MapColors, lite = false)
           ] as LayerSpecification[])
         : []),
 
-      // Autovía y enlaces (por encima de todo: pasos elevados con sombra)
+      // Autovía y enlaces: sombras en el suelo (el paso elevado va más abajo, extruido)
       road('ramp-shadow', roadClass('ramp'), c.shadow, meters(11), { 'line-translate': [3, 4], 'line-blur': 3 }),
-      road('ramp-edge', roadClass('ramp'), c['highway-edge'], meters(10.4)),
-      road('ramp', roadClass('ramp'), c.highway, meters(8.4)),
       road('highway-shadow', roadClass('hw'), c.shadow, meters(36), { 'line-translate': [4, 6], 'line-blur': 5 }),
       road('bridge-shadow', ['all', roadClass('hw'), ['==', ['get', 'br'], 1]], c.shadow, meters(40), { 'line-translate': [8, 12], 'line-blur': 8 }),
-      road('highway-edge', roadClass('hw'), c['highway-edge'], meters(34)),
-      road('highway', roadClass('hw'), c.highway, meters(31.5)),
-      road('highway-median', roadClass('hw'), c.median, meters(2.6)),
-      mark('hw-lane-l', -8.4, true),
-      mark('hw-lane-r', 8.4, true),
-      mark('hw-edge-l', -14.2, false),
-      mark('hw-edge-r', 14.2, false),
-      mark('hw-inner-l', -2.4, false),
-      mark('hw-inner-r', 2.4, false),
+      // Franja en sombra justo debajo del tablero (se ve entre los pilares al inclinar)
+      road('highway-under', roadClass('hw'), c.shadow, meters(30), { 'line-opacity': 0.55 }),
 
       // Ruta del jugador (por encima de las calles, por debajo de los edificios)
       {
@@ -298,6 +308,7 @@ export function buildCityStyle(sources: CitySources, c: MapColors, lite = false)
       },
 
       // Edificios
+      ...highwayLayers,
       ...(lite ? liteBuildings : fullBuildings),
 
       // Zona de destino (círculo azul translúcido con núcleo)
