@@ -1,0 +1,156 @@
+/* ============ RANURAS DE PARTIDA (captura 03) ============ */
+.slots-screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  padding: clamp(1.25rem, 3vw, 2.25rem) clamp(1rem, 3vw, 2.5rem) 6rem;
+}
+
+.slots-screen .ui-crumb {
+  color: var(--save-muted);
+}
+
+.slots-screen__head {
+  margin-bottom: clamp(1.5rem, 4vh, 2.5rem);
+}
+
+.slots-screen__body {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2rem;
+  width: min(100%, 72rem);
+}
+
+.slot-list {
+  display: flex;
+  flex-direction: column;
+  border-right: 3px solid var(--save-line);
+}
+
+.slot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.6rem 0.9rem;
+  border-bottom: 1px solid var(--save-line);
+  font-size: var(--fs-ui-lg);
+  text-align: left;
+  color: var(--ui-text);
+  isolation: isolate;
+}
+
+.slot::before {
+  content: '';
+  position: absolute;
+  inset: 2px 0;
+  z-index: -1;
+  background: var(--ui-select-slot);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.22s var(--ease-out);
+}
+
+.slot[data-active] {
+  color: var(--ui-select-text);
+}
+
+.slot[data-active]::before {
+  transform: scaleX(1);
+}
+
+.slot[data-empty] .slot__name {
+  opacity: 0.92;
+}
+
+.slot__date {
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-ui-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.slot:focus-visible {
+  outline-offset: -3px;
+}
+
+.slots-screen__page {
+  margin-top: 1.25rem;
+  font-weight: 700;
+  color: var(--save-muted);
+}
+
+.slots-screen__delete {
+  margin-top: 1rem;
+}
+
+/* Vista previa */
+.save-preview__title {
+  padding-bottom: 0.6rem;
+  margin-bottom: 0.9rem;
+  border-bottom: 1px solid var(--save-line);
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 1.2rem + 0.8vw, 1.9rem);
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.save-preview__art {
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--map-land);
+  box-shadow: var(--ui-shadow);
+}
+
+.save-preview__map {
+  width: 100%;
+  height: 100%;
+}
+
+.save-preview__dot {
+  fill: var(--pin);
+  stroke: var(--pin-ring);
+  stroke-width: 6;
+}
+
+.save-preview__dot.is-done {
+  fill: var(--pin-done);
+}
+
+.save-preview__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.75rem;
+  margin-top: 1rem;
+}
+
+.save-preview__stats dt {
+  font-size: var(--fs-ui-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--save-muted);
+}
+
+.save-preview__stats dd {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+
+.save-preview__text {
+  margin-top: 0.75rem;
+  max-width: 48ch;
+  font-size: var(--fs-ui-lg);
+  line-height: 1.5;
+}
+
+@media (min-width: 900px) {
+  .slots-screen__body {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: clamp(2rem, 5vw, 5rem);
+  }
+}
