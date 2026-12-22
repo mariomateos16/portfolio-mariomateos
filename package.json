@@ -11,7 +11,9 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "postinstall": "patch-package"
+    "postinstall": "patch-package",
+    "city": "node scripts/city.mjs",
+    "city:preview": "node scripts/city-preview.mjs"
   },
   "dependencies": {
     "@fontsource-variable/big-shoulders-display": "^5.3.1",
