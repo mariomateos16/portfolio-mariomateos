@@ -51,7 +51,9 @@ export function createCityMap(container: HTMLElement, options: CreateCityMapOpti
     attributionControl: false,
     // El spike midió 22–27 fps a ×3 y 57–58 fps a ×1,5 en un móvil emulado: se limita la densidad.
     pixelRatio: Math.min(window.devicePixelRatio || 1, touch ? 1.5 : 2),
-    canvasContextAttributes: { antialias: !touch, preserveDrawingBuffer: capture, failIfMajorPerformanceCaveat: false },
+    // Sin MSAA: en una GPU integrada (Intel UHD) la vista general pasa de ~37 a >60 fps a 1440 px
+    // y, con formas rectas y colores planos, la diferencia apenas se ve (docs/decisiones.md).
+    canvasContextAttributes: { antialias: false, preserveDrawingBuffer: capture, failIfMajorPerformanceCaveat: false },
     fadeDuration: 0,
     ...rest,
   })

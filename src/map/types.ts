@@ -43,6 +43,8 @@ export interface MapViewProps {
   onSelectedScreen: (point: ScreenPoint | null) => void
   /** La vista 3D no pudo arrancar (sin WebGL, contexto perdido…): se pasa al mapa plano. */
   onFail?: (reason: string) => void
+  /** La vista 3D ya ha dibujado la ciudad (se retira la miniatura provisional). */
+  onReady?: () => void
 }
 
 /** Lo que MapScreen puede pedir a la vista (botones del HUD y teclado). */

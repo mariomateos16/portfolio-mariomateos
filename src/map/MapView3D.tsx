@@ -11,6 +11,7 @@ import MapPin from '../components/game/MapPin'
 import PlayerMarker from '../components/game/PlayerMarker'
 import type { MapPoint } from '../game/missions'
 import { useReducedMotion } from '../hooks/useReducedMotion'
+import { initialZoom } from './camera'
 import { createCityMap, DEFAULT_PITCH, type MapLibreMap } from './createCityMap'
 import { headingOf } from './headingOf'
 import { MAP_CUBE, placeLabels } from './places'
@@ -18,21 +19,12 @@ import { worldToLngLat, type LngLatTuple } from './projection'
 import type { Route } from './routing'
 import type { MapViewHandle, MapViewProps } from './types'
 
-/** Unidades de mundo que se ven a lo ancho al empezar (escritorio / móvil). */
-const VIEW_UNITS_WIDE = 1550
-const VIEW_UNITS_NARROW = 680
 const CLOSE_ZOOM = 17.3
 const TARGET_RADIUS = 38
 const TARGET_CORE = 11
 
 const ll = (p: MapPoint): LngLatTuple => worldToLngLat(p.x, p.y)
 
-function initialZoom(width: number) {
-  const units = width < 700 ? VIEW_UNITS_NARROW : VIEW_UNITS_WIDE
-  // ancho visible (m) = ancho (px) · 78 271,5 / 2^z  ⇒  z = log2(px · 78 271,5 / m)
-  const z = Math.log2((width * 78271.5) / (units * 2))
-  return Math.min(16.5, Math.max(13.8, z))
-}
 
 function circle(center: MapPoint, radius: number, steps = 48): LngLatTuple[] {
   const ring: LngLatTuple[] = []
@@ -102,6 +94,7 @@ function MapView3D({
   onPlayer,
   onSelectedScreen,
   onFail,
+  onReady,
 }: MapViewProps & { ref?: Ref<MapViewHandle> }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MapLibreMap | null>(null)
@@ -113,9 +106,9 @@ function MapView3D({
   const reduced = useReducedMotion()
   const reducedRef = useRef(reduced)
   // Últimas versiones de las funciones del padre, para no recrear el mapa al cambiar.
-  const latest = useRef({ onClear, onFail, onSelectedScreen })
+  const latest = useRef({ onClear, onFail, onSelectedScreen, onReady })
   useEffect(() => {
-    latest.current = { onClear, onFail, onSelectedScreen }
+    latest.current = { onClear, onFail, onSelectedScreen, onReady }
     reducedRef.current = reduced
   })
 
@@ -142,12 +135,21 @@ function MapView3D({
       return
     }
     map.touchZoomRotate.disableRotation()
+    // El teclado lo lleva el escenario (.map-stage, con su etiqueta en español): el lienzo de
+    // MapLibre (role="region", aria-label="Map") no debe ser otra parada de Tab ni otra región.
+    const canvas = map.getCanvas()
+    canvas.tabIndex = -1
+    canvas.removeAttribute('role')
+    canvas.removeAttribute('aria-label')
+    canvas.setAttribute('aria-hidden', 'true')
     mapRef.current = map
     let loaded = false
     map.on('load', () => {
       loaded = true
       setReady(true)
     })
+    // Primer fotograma completo (con edificios): ya se puede quitar la miniatura de debajo.
+    map.once('idle', () => latest.current.onReady?.())
     map.on('error', (event) => {
       if (!loaded) latest.current.onFail?.(event.error?.message ?? 'Error al cargar el mapa')
     })

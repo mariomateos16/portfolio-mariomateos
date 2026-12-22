@@ -16,7 +16,8 @@ import { useUi } from '../game/ui'
 import { isCoarsePointer, useCurrentSave, useDocumentMeta, useEscape, useProgress, useTrackLocation } from '../hooks/useGameHooks'
 import { isMotionReduced } from '../hooks/useReducedMotion'
 import MapViewFlat from '../map/MapViewFlat'
-import { worldMeters } from '../map/projection'
+import { initialZoom, pxPerUnit } from '../map/camera'
+import { worldMeters, WORLD_H, WORLD_W } from '../map/projection'
 import { findRoute } from '../map/routing'
 import { chooseMapEngine, type MapEngine } from '../map/support'
 import type { MapFilter, MapTarget, MapViewHandle, ScreenPoint } from '../map/types'
@@ -81,6 +82,32 @@ function PlayClock() {
   )
 }
 
+const CITY_PREVIEW = `${import.meta.env.BASE_URL}map/preview-city.webp`
+
+/**
+ * Miniatura cenital de la ciudad (npm run city:preview) con el encuadre de la cámara inicial del
+ * mapa 3D: se ve al instante mientras llega MapLibre y se retira cuando la ciudad está dibujada.
+ */
+function MapPlaceholder({ player, onSettled }: { player: MapPoint; onSettled: () => void }) {
+  const w = window.innerWidth
+  const h = window.innerHeight
+  const s = pxPerUnit(initialZoom(w))
+  return (
+    <img
+      className="map-placeholder"
+      src={CITY_PREVIEW}
+      alt=""
+      width={1280}
+      height={800}
+      decoding="async"
+      fetchPriority="high"
+      onLoad={onSettled}
+      onError={onSettled}
+      style={{ width: WORLD_W * s, height: WORLD_H * s, left: w / 2 - player.x * s, top: h / 2 - player.y * s }}
+    />
+  )
+}
+
 function MapScreen() {
   const navigate = useNavigate()
   const save = useCurrentSave()
@@ -88,8 +115,9 @@ function MapScreen() {
   const isGuest = useGame((state) => state.playingAsGuest)
   const setPlayerAt = useGame((state) => state.setPlayerAt)
   const viewRef = useRef<MapViewHandle>(null)
-  const [engine, setEngine] = useState<MapEngine>(chooseMapEngine)
-  const [engineNote, setEngineNote] = useState('')
+  const [choice] = useState(chooseMapEngine)
+  const [engine, setEngine] = useState<MapEngine>(choice.engine)
+  const [engineNote, setEngineNote] = useState(choice.note)
   const [tab, setTab] = useState<Tab>('map')
   const [filter, setFilter] = useState<MapFilter>('all')
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -100,6 +128,15 @@ function MapScreen() {
   const [listOpen, setListOpen] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const stageRef = useRef<HTMLDivElement>(null)
+  // MapLibre (~1 MB) se pide cuando ya se ve la miniatura de la ciudad (o, como mucho, a los 2,5 s):
+  // así no compite con ella y la pantalla aparece completa antes.
+  const [load3d, setLoad3d] = useState(false)
+  const [shown3d, setShown3d] = useState(false)
+  useEffect(() => {
+    if (engine !== '3d') return
+    const timer = window.setTimeout(() => setLoad3d(true), 2500)
+    return () => window.clearTimeout(timer)
+  }, [engine])
 
   useDocumentMeta('Mapa', 'Mapa de misiones del portafolio de Mario Mateos: sobre mí, habilidades, proyectos y contacto.')
   useTrackLocation('/mapa')
@@ -370,11 +407,16 @@ function MapScreen() {
         data-engine={engine}
       >
         {engine === '3d' ? (
-          <MapBoundary onError={() => fallBack('chunk')}>
-            <Suspense fallback={<p className="map-loading">Cargando el mapa…</p>}>
-              <MapView3D ref={viewRef} {...viewProps} onFail={fallBack} />
-            </Suspense>
-          </MapBoundary>
+          <>
+            {!shown3d && <MapPlaceholder player={player} onSettled={() => setLoad3d(true)} />}
+            {load3d && (
+              <MapBoundary onError={() => fallBack('chunk')}>
+                <Suspense fallback={null}>
+                  <MapView3D ref={viewRef} {...viewProps} onFail={fallBack} onReady={() => setShown3d(true)} />
+                </Suspense>
+              </MapBoundary>
+            )}
+          </>
         ) : (
           <MapViewFlat ref={viewRef} {...viewProps} />
         )}

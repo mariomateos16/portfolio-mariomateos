@@ -8,15 +8,15 @@ export type MapEngine = '3d' | 'flat'
  * - Sin WebGL: mapa plano.
  * - Movimiento reducido en un equipo modesto (≤ 2 núcleos o ≤ 2 GB): mapa plano.
  */
-export function chooseMapEngine(): MapEngine {
+export function chooseMapEngine(): { engine: MapEngine; note: string } {
   const forced = new URLSearchParams(window.location.search).get('mapa')
-  if (forced === 'plano') return 'flat'
-  if (forced === '3d') return '3d'
-  if (!hasWebGL()) return 'flat'
+  if (forced === 'plano') return { engine: 'flat', note: '' }
+  if (forced === '3d') return { engine: '3d', note: '' }
+  if (!hasWebGL()) return { engine: 'flat', note: 'Mapa plano: este navegador no puede dibujar el mapa 3D.' }
   const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory
   const slow = (navigator.hardwareConcurrency || 4) <= 2 || (memory !== undefined && memory <= 2)
-  if (isMotionReduced() && slow) return 'flat'
-  return '3d'
+  if (isMotionReduced() && slow) return { engine: 'flat', note: '' }
+  return { engine: '3d', note: '' }
 }
 
 function hasWebGL() {
