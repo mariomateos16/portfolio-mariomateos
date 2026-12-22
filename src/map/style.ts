@@ -1,0 +1,309 @@
+/**
+ * Estilo de MapLibre de la ciudad, construido en tiempo de ejecución a partir de los tokens
+ * --map-* de tokens.css. Sin red: no hay teselas, glyphs ni sprite; los rótulos y pines son HTML.
+ */
+import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from '@maplibre/maplibre-gl-style-spec'
+
+/** Tokens que usa el estilo (sin el prefijo --map-). */
+const TOKENS = [
+  'deep', 'mid', 'shallow', 'foam', 'pond', 'street', 'street-edge', 'ground', 'cbd', 'commercial', 'industrial', 'plaza',
+  'highway', 'highway-edge', 'highway-mark', 'median', 'shadow', 'green', 'tree', 'path', 'sand', 'parking', 'stall',
+  'pier', 'quay', 'pitch', 'track', 'mark',
+  'b-house', 'b-block', 'b-corner', 'b-tower', 'b-podium', 'b-shop', 'b-industrial', 'b-industrial-2', 'b-industrial-3', 'b-landmark', 'b-roof', 'b-boat',
+  'b-ship', 'b-crane', 'c-0', 'c-1', 'c-2', 'c-3', 'c-4',
+  'route', 'route-edge', 'target', 'target-core',
+] as const
+export type MapToken = (typeof TOKENS)[number]
+export type MapColors = Record<MapToken, string>
+
+export function readMapColors(element: Element = document.documentElement): MapColors {
+  const css = getComputedStyle(element)
+  const colors = {} as MapColors
+  for (const token of TOKENS) colors[token] = css.getPropertyValue(`--map-${token}`).trim() || '#888'
+  return colors
+}
+
+export interface CitySources {
+  base: string
+  roads: string
+  buildings: string
+  trees: string
+}
+
+/**
+ * Ancho en píxeles de algo que mide `meters`, a cualquier zoom: MapLibre dibuja el mundo en
+ * 512 px a zoom 0, así que 1 px = 78 271,5 m / 2^z en el ecuador (aquí estamos en el ecuador).
+ */
+export function meters(m: number): ExpressionSpecification {
+  return ['interpolate', ['exponential', 2], ['zoom'], 12, (m * 4096) / 78271.5, 22, (m * 4194304) / 78271.5]
+}
+/** Como meters(), pero nunca por debajo de `minPx` (líneas finas que deben seguir viéndose). */
+function metersMin(m: number, minPx: number): ExpressionSpecification {
+  const at = (z: number) => Math.max(minPx, (m * 2 ** z) / 78271.5)
+  return ['interpolate', ['exponential', 2], ['zoom'], 12, at(12), 15, at(15), 18, at(18), 22, at(22)]
+}
+
+/** Exageración de alturas: con una cámara casi cenital, los edificios reales apenas se leerían. */
+const EXAGGERATION = 1.5
+const MIN_WALL = 2
+const LOW = 20
+const HIGH_FACTOR = 0.5
+
+const kind = (...kinds: string[]): ExpressionSpecification => ['in', ['get', 'k'], ['literal', kinds]]
+const roadClass = (...classes: string[]): ExpressionSpecification => ['in', ['get', 'c'], ['literal', classes]]
+const btype = (...types: string[]): ExpressionSpecification => ['in', ['get', 't'], ['literal', types]]
+
+export function buildCityStyle(sources: CitySources, c: MapColors): StyleSpecification {
+  const fill = (id: string, filter: ExpressionSpecification, color: string, extra: Partial<{ outline: string; minzoom: number; opacity: number }> = {}): LayerSpecification => ({
+    id,
+    type: 'fill',
+    source: 'base',
+    filter,
+    ...(extra.minzoom ? { minzoom: extra.minzoom } : {}),
+    paint: {
+      'fill-color': color,
+      'fill-antialias': true,
+      ...(extra.outline ? { 'fill-outline-color': extra.outline } : {}),
+      ...(extra.opacity !== undefined ? { 'fill-opacity': extra.opacity } : {}),
+    },
+  })
+  const road = (id: string, filter: ExpressionSpecification, color: string, width: ExpressionSpecification, extra: Record<string, unknown> = {}, minzoom?: number): LayerSpecification =>
+    ({
+      id,
+      type: 'line',
+      source: 'roads',
+      filter,
+      ...(minzoom ? { minzoom } : {}),
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': color, 'line-width': width, ...extra },
+    }) as LayerSpecification
+
+  const buildingColor: ExpressionSpecification = [
+    'match',
+    ['get', 't'],
+    'house', c['b-house'],
+    'block', c['b-block'],
+    'corner', c['b-corner'],
+    'tower', c['b-tower'],
+    'podium', c['b-podium'],
+    'shop', c['b-shop'],
+    'industrial', ['match', ['get', 'n'], 1, c['b-industrial-2'], 2, c['b-industrial-3'], c['b-industrial']],
+    'landmark', c['b-landmark'],
+    'roof', c['b-roof'],
+    'boat', c['b-boat'],
+    'ship', c['b-ship'],
+    'crane', c['b-crane'],
+    'container', ['match', ['get', 'n'], 0, c['c-0'], 1, c['c-1'], 2, c['c-2'], 3, c['c-3'], c['c-4']],
+    c['b-block'],
+  ]
+  // Exagera lo bajo (para que las casas tengan lateral) y comprime lo alto (para que las torres no tapen el mapa).
+  const scaled = (prop: 'h' | 'b'): ExpressionSpecification => {
+    const v: ExpressionSpecification = ['coalesce', ['get', prop], 0]
+    return ['+', MIN_WALL, ['*', EXAGGERATION, ['min', v, LOW]], ['*', HIGH_FACTOR, ['max', 0, ['-', v, LOW]]]]
+  }
+  // LOD: de lejos, huellas planas; las alturas crecen entre z 13,6 y 14,6.
+  const height: ExpressionSpecification = ['interpolate', ['linear'], ['zoom'], 13.6, 0, 14.6, scaled('h')]
+  const base: ExpressionSpecification = ['interpolate', ['linear'], ['zoom'], 13.6, 0, 14.6, ['case', ['has', 'b'], scaled('b'), 0]]
+
+  // Marcas de la autovía (desplazadas respecto al eje): carriles discontinuos y bordes continuos.
+  const offset = (m: number) => meters(m)
+  const mark = (id: string, off: number, dashed: boolean): LayerSpecification =>
+    road(id, roadClass('hw'), c['highway-mark'], metersMin(0.45, 0.6), { 'line-offset': offset(off), ...(dashed ? { 'line-dasharray': [3, 3] } : {}) }, 14.2)
+
+  return {
+    version: 8,
+    name: 'Ciudad del portafolio-juego',
+    sources: {
+      base: { type: 'geojson', data: sources.base, tolerance: 0.2 },
+      roads: { type: 'geojson', data: sources.roads, tolerance: 0.2 },
+      buildings: { type: 'geojson', data: sources.buildings, tolerance: 0.2 },
+      trees: { type: 'geojson', data: sources.trees },
+      route: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+      target: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+    },
+    // Luz del noroeste (docs/referencia-mapa.md): borde norte del techo claro, caras sur y este en sombra suave.
+    light: { anchor: 'map', position: [1.3, 315, 32], color: '#ffffff', intensity: 0.22 },
+    layers: [
+      { id: 'sea', type: 'background', paint: { 'background-color': c.deep } },
+      fill('water-mid', kind('mid'), c.mid, { opacity: 0.7 }),
+      fill('water-shallow', kind('shallow'), c.shallow, { opacity: 0.9 }),
+      {
+        // Degradado suave entre el agua somera y la profunda
+        id: 'shore-glow',
+        type: 'line',
+        source: 'base',
+        filter: kind('land'),
+        paint: { 'line-color': c.shallow, 'line-width': meters(130), 'line-blur': meters(110), 'line-opacity': 0.55 },
+      },
+      {
+        id: 'foam',
+        type: 'line',
+        source: 'base',
+        filter: kind('land'),
+        paint: { 'line-color': c.foam, 'line-width': meters(9), 'line-blur': meters(6), 'line-opacity': 0.8 },
+      },
+      fill('land', kind('land'), c.street),
+      fill('sand', kind('sand'), c.sand),
+      fill('blocks', kind('block'), c.ground, { outline: c['street-edge'] }),
+      {
+        id: 'blocks-use',
+        type: 'fill',
+        source: 'base',
+        filter: ['all', kind('block'), ['in', ['get', 'u'], ['literal', ['cbd', 'com', 'ind']]]],
+        paint: { 'fill-color': ['match', ['get', 'u'], 'cbd', c.cbd, 'com', c.commercial, c.industrial] },
+      },
+      fill('yard', kind('yard'), c.industrial, { outline: c['street-edge'] }),
+      fill('parks', kind('park'), c.green),
+      fill('pond', kind('pond'), c.pond),
+      fill('pitch', kind('track'), c.track),
+      fill('pitch-grass', kind('pitch'), c.pitch),
+      fill('court', kind('court'), c.track),
+      fill('plaza', kind('plaza'), c.plaza, { outline: c['street-edge'] }),
+      fill('parking', kind('parking'), c.parking),
+      fill('quay', kind('quay'), c.quay, { outline: c['street-edge'] }),
+      fill('pier', kind('pier'), c.pier),
+      fill('helipad', kind('helipad'), c.parking, { outline: c.mark }),
+      fill('helipad-mark', kind('mark'), c.mark),
+
+      road('paths', roadClass('path'), c.path, metersMin(2.4, 0.8), { 'line-dasharray': [2, 1] }, 14),
+      road('stalls', roadClass('stall'), c.stall, metersMin(0.3, 0.5), {}, 16),
+
+      // Carreteras: borde + relleno, de menor a mayor jerarquía
+      road('service-edge', roadClass('sv'), c['street-edge'], meters(7), {}, 14),
+      road('service', roadClass('sv'), c.street, meters(5.4), {}, 14),
+      road('street-edge', roadClass('st'), c['street-edge'], meters(13.6)),
+      road('street', roadClass('st'), c.street, meters(11.6)),
+      road('coast-edge', roadClass('co'), c['street-edge'], meters(16)),
+      road('coast', roadClass('co'), c.street, meters(13.6)),
+      road('avenue-edge', roadClass('av'), c['street-edge'], meters(20.6)),
+      road('avenue', roadClass('av'), c.street, meters(17.8)),
+      road('avenue-line', roadClass('av'), c['street-edge'], metersMin(0.4, 0.5), { 'line-dasharray': [5, 4] }, 15.5),
+
+      {
+        id: 'trees-shadow',
+        type: 'circle',
+        source: 'trees',
+        minzoom: 13.5,
+        paint: {
+          'circle-color': c.shadow,
+          'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 12, ['*', ['get', 's'], (5 * 4096) / 78271.5], 22, ['*', ['get', 's'], (5 * 4194304) / 78271.5]],
+          'circle-translate': [1.5, 2],
+          'circle-pitch-alignment': 'map',
+          'circle-blur': 0.4,
+        },
+      },
+      {
+        id: 'trees',
+        type: 'circle',
+        source: 'trees',
+        minzoom: 13.5,
+        paint: {
+          'circle-color': c.tree,
+          'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 12, ['*', ['get', 's'], (4.4 * 4096) / 78271.5], 22, ['*', ['get', 's'], (4.4 * 4194304) / 78271.5]],
+          'circle-stroke-color': c.green,
+          'circle-stroke-width': metersMin(0.8, 0.3),
+          'circle-pitch-alignment': 'map',
+        },
+      },
+
+      // Autovía y enlaces (por encima de todo: pasos elevados con sombra)
+      road('ramp-shadow', roadClass('ramp'), c.shadow, meters(11), { 'line-translate': [3, 4], 'line-blur': 3 }),
+      road('ramp-edge', roadClass('ramp'), c['highway-edge'], meters(10.4)),
+      road('ramp', roadClass('ramp'), c.highway, meters(8.4)),
+      road('highway-shadow', roadClass('hw'), c.shadow, meters(36), { 'line-translate': [4, 6], 'line-blur': 5 }),
+      road('bridge-shadow', ['all', roadClass('hw'), ['==', ['get', 'br'], 1]], c.shadow, meters(40), { 'line-translate': [8, 12], 'line-blur': 8 }),
+      road('highway-edge', roadClass('hw'), c['highway-edge'], meters(34)),
+      road('highway', roadClass('hw'), c.highway, meters(31.5)),
+      road('highway-median', roadClass('hw'), c.median, meters(2.6)),
+      mark('hw-lane-l', -8.4, true),
+      mark('hw-lane-r', 8.4, true),
+      mark('hw-edge-l', -14.2, false),
+      mark('hw-edge-r', 14.2, false),
+      mark('hw-inner-l', -2.4, false),
+      mark('hw-inner-r', 2.4, false),
+
+      // Ruta del jugador (por encima de las calles, por debajo de los edificios)
+      {
+        id: 'route-edge',
+        type: 'line',
+        source: 'route',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': c['route-edge'], 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 5, 18, 10], 'line-opacity': 0.55 },
+      },
+      {
+        id: 'route',
+        type: 'line',
+        source: 'route',
+        filter: ['!=', ['get', 'straight'], 1],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': c.route, 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 3, 18, 6] },
+      },
+      {
+        // Sin camino por calles: línea recta discontinua
+        id: 'route-straight',
+        type: 'line',
+        source: 'route',
+        filter: ['==', ['get', 'straight'], 1],
+        layout: { 'line-join': 'round' },
+        paint: { 'line-color': c.route, 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 3, 18, 6], 'line-dasharray': [1.5, 1.5] },
+      },
+
+      // Edificios
+      {
+        id: 'buildings',
+        type: 'fill-extrusion',
+        source: 'buildings',
+        filter: ['!', btype('roof', 'boat', 'ship', 'container', 'crane')],
+        paint: {
+          'fill-extrusion-color': buildingColor,
+          'fill-extrusion-height': height,
+          'fill-extrusion-base': base,
+          'fill-extrusion-vertical-gradient': true,
+          'fill-extrusion-opacity': 1,
+        },
+      },
+      {
+        id: 'harbour',
+        type: 'fill-extrusion',
+        source: 'buildings',
+        minzoom: 13.8,
+        filter: btype('boat', 'ship', 'container', 'crane'),
+        paint: {
+          'fill-extrusion-color': buildingColor,
+          'fill-extrusion-height': ['+', 1, ['*', EXAGGERATION, ['get', 'h']]],
+          'fill-extrusion-base': ['*', EXAGGERATION, ['coalesce', ['get', 'b'], 0]],
+          'fill-extrusion-vertical-gradient': true,
+        },
+      },
+      {
+        id: 'roof-details',
+        type: 'fill-extrusion',
+        source: 'buildings',
+        minzoom: 16,
+        filter: btype('roof'),
+        paint: {
+          'fill-extrusion-color': buildingColor,
+          'fill-extrusion-height': scaled('h'),
+          'fill-extrusion-base': scaled('b'),
+          'fill-extrusion-vertical-gradient': true,
+        },
+      },
+
+      // Zona de destino (círculo azul translúcido con núcleo)
+      {
+        id: 'target',
+        type: 'fill',
+        source: 'target',
+        filter: ['==', ['get', 'part'], 'outer'],
+        paint: { 'fill-color': c.target, 'fill-opacity': 0.38 },
+      },
+      {
+        id: 'target-core',
+        type: 'fill',
+        source: 'target',
+        filter: ['==', ['get', 'part'], 'core'],
+        paint: { 'fill-color': c['target-core'], 'fill-opacity': 0.75 },
+      },
+    ],
+  }
+}

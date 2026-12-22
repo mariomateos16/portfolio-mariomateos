@@ -184,6 +184,64 @@
   --pin-side: #4a4f86;
   --pin-label-bg: rgba(35, 37, 63, 0.88);
 
+  /* ---------- Mapa 3D (MapLibre) ----------
+     Medidos en docs/paleta-mapa.md y ajustados a la paleta del proyecto. src/map/style.ts los lee
+     con getComputedStyle: cambiar un valor aquí cambia el mapa sin tocar código. Los --map-* de
+     arriba son del mapa plano (respaldo sin WebGL). */
+  --map-deep: #0a7fb0;
+  --map-mid: #1d9cc6;
+  --map-shallow: #3fb6d3;
+  --map-foam: #c4ecf4;
+  --map-pond: #4cb3d0;
+  --map-street: #d0d3dc; /* calles: lo más claro del mapa */
+  --map-street-edge: #b4bac5;
+  --map-ground: #aab3bd; /* manzanas y aceras */
+  --map-cbd: #a5aebf;
+  --map-commercial: #b0b2c3;
+  --map-industrial: #b9bdc3;
+  --map-plaza: #dfe0e6;
+  --map-highway: #dedccf;
+  --map-highway-edge: #c4bf9f;
+  --map-highway-mark: #e7d79c;
+  --map-median: #98aac2;
+  --map-shadow: rgba(32, 40, 66, 0.28);
+  --map-green: #78b59f;
+  --map-tree: #4f9479;
+  --map-path: #e8e2cf;
+  --map-sand: #e6dcc0;
+  --map-parking: #bec2ca;
+  --map-stall: #eceef2;
+  --map-pier: #a99677;
+  --map-quay: #b9bec6;
+  --map-pitch: #7cbf8f;
+  --map-track: #c98a7a;
+  --map-mark: #f4f5f8;
+  /* Edificios: un color de techo por tipo (el lateral lo oscurece la luz) */
+  --map-b-house: #a3b6cf;
+  --map-b-block: #7d96b4;
+  --map-b-corner: #8aa3c6;
+  --map-b-tower: #6c87ad;
+  --map-b-podium: #8ea2bf;
+  --map-b-shop: #b3c0d3;
+  --map-b-industrial: #98a1ac;
+  --map-b-industrial-2: #95a6ba;
+  --map-b-industrial-3: #a6ae9f;
+  --map-b-landmark: #9b9fd0;
+  --map-b-roof: #c3cedd;
+  --map-b-boat: #f2f4f8;
+  --map-b-ship: #c75d6d;
+  --map-b-crane: #f0b44c;
+  --map-c-0: #c9785f;
+  --map-c-1: #5f9ea8;
+  --map-c-2: #d2a54a;
+  --map-c-3: #7d86c4;
+  --map-c-4: #e58aa8;
+  /* Capa de juego */
+  --map-route: #53dbe0;
+  --map-route-edge: #1d6f86;
+  --map-target: #3f8cff;
+  --map-target-core: #1f63e0;
+
   /* ---------- Logro / final ---------- */
   --trophy-from: #ffe08a;
   --trophy-to: var(--orange);
