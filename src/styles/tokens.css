@@ -241,6 +241,18 @@
   --map-route-edge: #1d6f86;
   --map-target: #3f8cff;
   --map-target-core: #1f63e0;
+  --map-pin-body: #ffffff;
+  --map-pin-icon: #2b2d3a;
+  --map-pin-main: #f77eaa;
+  --map-pin-done: #c5cad4;
+  --map-player: #2b2d3a;
+  --map-label-text: #3d4458;
+  --map-label-halo: rgba(236, 239, 245, 0.85);
+  /* HUD del mapa */
+  --hud-tooltip: rgba(54, 54, 64, 0.94);
+  --hud-bar: rgba(44, 48, 60, 0.92);
+  --hud-bar-line: rgba(255, 255, 255, 0.12);
+  --hud-new: #ffd55c;
 
   /* ---------- Logro / final ---------- */
   --trophy-from: #ffe08a;

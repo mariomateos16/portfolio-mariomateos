@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
+import { startPlayClock } from '../../game/playClock'
 import { selectCurrentSave, useGame } from '../../game/store'
 
 /**
@@ -12,6 +13,9 @@ function RequireSession({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!hasSave) ensureSession()
   }, [hasSave, ensureSession])
+
+  // Tiempo jugado: corre mientras se está en una pantalla de juego.
+  useEffect(() => (hasSave ? startPlayClock() : undefined), [hasSave])
 
   return hasSave ? children : null
 }

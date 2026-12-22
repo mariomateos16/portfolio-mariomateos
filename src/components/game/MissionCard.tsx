@@ -1,49 +1,55 @@
 import type { CSSProperties } from 'react'
 import GameIcon from './GameIcon'
 
+export interface MissionCardRow {
+  label: string
+  value: string
+}
+
 interface MissionCardProps {
   id: string
-  initial: string
   title: string
-  reward: string
   summary: string
-  place: string
-  distance?: string
+  /** Filas de datos ("ESTADO · Pendiente"). Solo con datos existentes: nada inventado. */
+  rows: MissionCardRow[]
   done: boolean
   secondary?: boolean
+  /** Ya hay ruta fijada a esta misión. */
+  routed?: boolean
   style?: CSSProperties
   className?: string
   onStart: () => void
+  onRoute?: () => void
   onClose?: () => void
 }
 
 /**
- * Tarjeta de misión (captura 04): panel azul marino con borde superior rosa, cuadrado con
- * inicial, título condensado, recompensa, descripción, etiqueta y lugar.
+ * Tarjeta de misión (referencias 06–07): panel oscuro translúcido, título en mayúsculas
+ * condensadas, descripción corta y filas de datos separadas por una línea fina.
  */
-function MissionCard({ id, initial, title, reward, summary, place, distance, done, secondary, style, className, onStart, onClose }: MissionCardProps) {
+function MissionCard({ id, title, summary, rows, done, secondary, routed, style, className, onStart, onRoute, onClose }: MissionCardProps) {
   return (
     <section id={id} className={['mission-card', className].filter(Boolean).join(' ')} style={style} aria-label={`Misión: ${title}`} data-no-pan>
-      <span className={`mission-card__tag${done ? ' is-done' : ''}`}>
-        {done ? 'Completada' : secondary ? 'Secundaria' : 'Nueva misión'}
-      </span>
-      <div className="mission-card__head">
-        <span className="mission-card__initial" aria-hidden="true">
-          {initial}
-        </span>
-        <h2 className="mission-card__title">{title}</h2>
-      </div>
-      <p className="mission-card__reward">
-        <GameIcon name="heart" className="mission-card__heart" />
-        {reward}
-      </p>
+      <p className={`mission-card__tag${done ? ' is-done' : ''}`}>{done ? 'Completada' : secondary ? 'Misión secundaria' : 'Misión principal'}</p>
+      <h2 className="mission-card__title">{title}</h2>
       <p className="mission-card__summary">{summary}</p>
+      {rows.length > 0 && (
+        <dl className="mission-card__rows">
+          {rows.map((row) => (
+            <div key={row.label} className="mission-card__row">
+              <dt>{row.label}</dt>
+              <dd>{row.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
       <div className="mission-card__foot">
-        <span className="mission-card__place">
-          <GameIcon name="pin" />
-          {place}
-          {distance && <span className="mission-card__distance">· {distance}</span>}
-        </span>
+        {onRoute && (
+          <button type="button" className="g-btn g-btn--ghost g-btn--sm" aria-pressed={routed} onClick={onRoute}>
+            <GameIcon name="route" />
+            {routed ? 'Destino fijado' : 'Fijar destino'}
+          </button>
+        )}
         <button type="button" className="g-btn g-btn--accent g-btn--sm" onClick={onStart}>
           {done ? 'Repetir' : 'Iniciar'}
           <GameIcon name="arrowRight" />

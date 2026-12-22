@@ -6,7 +6,7 @@ export const MAP_H = 1000
 const fill = (token: string) => ({ fill: `var(${token})` })
 const stroke = (token: string) => ({ stroke: `var(${token})` })
 
-interface CityMapProps {
+interface CityMapFlatProps {
   className?: string
   /** Etiquetas de barrios (se ocultan en miniaturas). */
   labels?: boolean
@@ -14,11 +14,12 @@ interface CityMapProps {
 }
 
 /**
- * Ciudad ficticia en SVG propio: manzanas, calles, avenidas, parques, río y bahía.
+ * Mapa plano de respaldo (sin WebGL): ciudad ficticia en SVG propio, con manzanas, calles,
+ * avenidas, parques, río y bahía. El mapa principal es MapView3D (MapLibre).
  * Ligera a propósito: las calles secundarias son un <pattern> (dos rejillas), no cientos de nodos.
  * Todo el color sale de tokens.css (--map-*).
  */
-function CityMap({ className, labels = true, children }: CityMapProps) {
+function CityMapFlat({ className, labels = true, children }: CityMapFlatProps) {
   const id = useId().replace(/:/g, '')
   const gridA = `grid-a-${id}`
   const gridB = `grid-b-${id}`
@@ -92,4 +93,4 @@ function CityMap({ className, labels = true, children }: CityMapProps) {
   )
 }
 
-export default CityMap
+export default CityMapFlat

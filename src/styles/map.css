@@ -1,32 +1,113 @@
-/* ============ MAPA (captura 04) ============ */
+/* ============ MAPA (referencias 05–07) ============
+   Colores: solo tokens (--map-*, --hud-*, --ui-*). El mapa 3D lo pinta MapLibre (src/map/style.ts);
+   aquí van el escenario, los marcadores HTML, la tarjeta y el HUD. */
 .map-screen {
   position: fixed;
   inset: 0;
   overflow: hidden;
-  /* Fuera de la ciudad hay mar: en pantallas verticales el mapa se ve como una isla */
-  background: var(--map-sea);
+  background: var(--map-deep);
 }
 
-.map-viewport {
+.map-stage {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  touch-action: none; /* arrastre y pellizco propios */
+}
+
+.map-stage:focus-visible {
+  outline: 3px solid var(--ui-focus);
+  outline-offset: -3px;
+}
+
+.map-stage[data-engine='flat'] {
+  background: var(--map-sea);
+}
+
+.map-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ui-text);
+  text-shadow: var(--ui-text-shadow);
+}
+
+/* ---------- Motor 3D ---------- */
+/* .maplibregl-map trae position: relative: hace falta más especificidad */
+.map-stage .city-map3d {
+  position: absolute;
+  inset: 0;
+}
+
+.city-map3d .maplibregl-canvas:focus {
+  outline: none;
+}
+
+/* Los marcadores HTML los coloca MapLibre; el seleccionado y el jugador, por encima */
+.city-marker {
+  z-index: 1;
+}
+
+.city-marker--label {
+  z-index: 0;
+  pointer-events: none;
+}
+
+.city-marker--cube {
+  z-index: 1;
+}
+
+.city-marker--player {
+  z-index: 3;
+}
+
+.city-marker.is-selected {
+  z-index: 4;
+}
+
+.city-label {
+  display: block;
+  font-family: var(--font-display);
+  font-size: clamp(0.95rem, 0.8rem + 0.5vw, 1.3rem);
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--map-label-text);
+  text-shadow:
+    0 0 3px var(--map-label-halo),
+    0 0 8px var(--map-label-halo);
+  user-select: none;
+}
+
+.city-marker--label.is-minor .city-label {
+  font-size: clamp(0.72rem, 0.65rem + 0.25vw, 0.9rem);
+  letter-spacing: 0.12em;
+  opacity: 0.8;
+}
+
+/* ---------- Motor plano (respaldo sin WebGL) ---------- */
+.city-flat {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;
 }
 
-.map-viewport.is-dragging {
+.city-flat.is-dragging {
   cursor: grabbing;
 }
 
-.map-viewport:focus-visible {
-  outline: 3px solid var(--mission-accent);
-  outline-offset: -3px;
-}
-
-.map-layer {
+.city-flat__layer {
   position: absolute;
   top: 0;
   left: 0;
@@ -47,223 +128,277 @@
   letter-spacing: 0.12em;
 }
 
-.map-overlay {
+.city-flat__route {
+  fill: none;
+  stroke: var(--map-route);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.city-flat__route.is-straight {
+  stroke-dasharray: 10 9;
+}
+
+.city-flat__target circle {
+  fill: var(--map-target);
+  fill-opacity: 0.32;
+}
+
+.city-flat__target .is-core {
+  fill: var(--map-target-core);
+  fill-opacity: 0.8;
+}
+
+.city-flat__overlay {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
 
-.map-overlay > * {
+.city-flat__overlay > *,
+.city-flat__overlay > .city-pin,
+.city-flat__overlay > .city-player {
+  position: absolute;
   pointer-events: auto;
 }
 
-/* ---------- Chinchetas ---------- */
-.map-pin {
-  position: absolute;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.3rem;
-  /* El centro de la cabeza (no del bloque con la distancia) cae sobre el punto del mapa */
-  translate: -50% -1.55rem;
-  color: var(--ui-text);
+/* La punta de la chincheta cae sobre el punto; el jugador y el cubo, centrados */
+.city-flat__overlay > .city-pin {
+  translate: -50% -100%;
 }
 
-.map-pin--side {
-  translate: -50% -1.15rem;
+.city-flat__overlay > .city-player,
+.city-flat__overlay > .city-flat__cube {
+  translate: -50% -50%;
 }
 
-.map-pin__head {
+.city-flat__overlay > .city-pin[data-selected] {
+  z-index: 2;
+}
+
+/* ---------- Chinchetas: gota blanca con icono; principales rosas y más grandes ---------- */
+.city-pin {
+  --size: 2.15rem;
+  --body: var(--map-pin-body);
+  --ink: var(--map-pin-icon);
   position: relative;
   display: grid;
   place-items: center;
-  width: 3.1rem;
-  height: 3.1rem;
-  border-radius: 50%;
-  background: var(--pin);
-  box-shadow: 0 6px 16px -6px var(--pin);
-  transition: transform var(--dur) var(--ease-out);
+  width: calc(var(--size) + 0.9rem);
+  height: calc(var(--size) * 1.21 + 0.45rem);
+  padding: 0;
+  color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
 }
 
-.map-pin--side .map-pin__head {
-  width: 2.3rem;
-  height: 2.3rem;
-  background: var(--pin-side);
+.city-pin--main {
+  --size: 2.7rem;
+  --body: var(--map-pin-main);
 }
 
-/* Área táctil ≥ 44 px también en las pequeñas */
-.map-pin--side::before {
-  content: '';
+.city-pin[data-done] {
+  --body: var(--map-pin-done);
+}
+
+/* Gota: círculo con la punta abajo (rotado 45°) */
+.city-pin__body {
   position: absolute;
-  inset: -0.5rem;
+  left: 50%;
+  bottom: calc(var(--size) * 0.21);
+  display: grid;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50% 50% 50% 0;
+  background: var(--body);
+  box-shadow: 0 4px 10px -3px var(--map-shadow);
+  translate: -50% 0;
+  rotate: -45deg;
+  transition: scale var(--dur-fast) var(--ease-out);
 }
 
-.map-pin__icon {
-  width: 1.35rem;
-  height: 1.35rem;
+.city-pin__icon,
+.city-pin__letter {
+  rotate: 45deg;
 }
 
-.map-pin__letter {
+.city-pin__icon {
+  width: calc(var(--size) * 0.5);
+  height: calc(var(--size) * 0.5);
+}
+
+.city-pin__letter {
   font-family: var(--font-display);
-  font-size: 1.05rem;
+  font-size: calc(var(--size) * 0.5);
   font-weight: 800;
+  line-height: 1;
 }
 
-/* Anillo (como el de la referencia): arco blanco alrededor */
-.map-pin__ring {
+.city-pin__done {
   position: absolute;
-  inset: -0.45rem;
-  border: 3px solid var(--pin-ring);
-  border-right-color: transparent;
+  top: -0.3rem;
+  right: -0.3rem;
+  display: grid;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
   border-radius: 50%;
-  opacity: 0.95;
+  background: var(--pin-done);
+  color: var(--ui-text);
+  rotate: 45deg;
 }
 
-.map-pin:not([data-done]) .map-pin__ring {
-  animation: pin-spin 2.8s linear infinite;
+.city-pin__done .g-icon {
+  width: 0.72rem;
+  height: 0.72rem;
 }
 
-.map-pin--main:not([data-done]) .map-pin__head::after {
-  content: '';
+.city-pin[data-done] .city-pin__body {
+  opacity: 0.85;
+}
+
+/* Anillo discontinuo alrededor de la cabeza: solo en la seleccionada, girando */
+.city-pin__ring {
   position: absolute;
-  inset: -0.45rem;
+  left: 50%;
+  bottom: calc(var(--size) * 0.21 - 0.4rem);
+  width: calc(var(--size) + 0.8rem);
+  height: calc(var(--size) + 0.8rem);
+  border: 2px dashed var(--pin-ring);
   border-radius: 50%;
-  border: 2px solid var(--mission-accent);
-  animation: pin-pulse 1.8s var(--ease-out) infinite;
+  translate: -50% 0;
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+
+.city-pin[data-selected] .city-pin__ring {
+  opacity: 1;
+  animation: pin-spin 6s linear infinite;
+}
+
+.city-pin[data-selected] .city-pin__body,
+.city-pin:hover .city-pin__body {
+  scale: 1.1;
+}
+
+.city-pin__distance {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-top: 0.3rem;
+  padding: 0.12rem 0.45rem;
+  translate: -50% 0;
+  background: var(--hud-tooltip);
+  color: var(--ui-text);
+  font-size: var(--fs-ui-xs);
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.city-pin:focus-visible {
+  outline: none;
+}
+
+.city-pin:focus-visible .city-pin__body {
+  outline: 3px solid var(--ui-focus);
+  outline-offset: 4px;
 }
 
 @keyframes pin-spin {
   to {
-    transform: rotate(360deg);
+    rotate: 360deg;
   }
 }
 
-@keyframes pin-pulse {
-  from {
-    opacity: 0.9;
-    transform: scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: scale(1.7);
-  }
-}
-
-.map-pin__badge {
-  position: absolute;
-  top: -0.55rem;
-  right: -0.55rem;
+/* ---------- Jugador: círculo oscuro con flecha y anillo discontinuo ---------- */
+.city-player {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 1.3rem;
-  height: 1.3rem;
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.city-player__ring {
+  position: absolute;
+  inset: 0;
+  border: 2px dashed var(--pin-ring);
   border-radius: 50%;
-  background: var(--mission-accent);
-  color: var(--mission-accent-text);
+  animation: pin-spin 9s linear infinite;
 }
 
-.map-pin__badge .g-icon {
-  width: 0.8rem;
-  height: 0.8rem;
+.city-player__dot {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid var(--pin-ring);
+  border-radius: 50%;
+  background: var(--map-player);
+  color: var(--ui-text);
+  box-shadow: 0 3px 8px -2px var(--map-shadow);
 }
 
-.map-pin[data-done] .map-pin__head {
-  background: var(--pin-done);
+.city-player__arrow {
+  width: 1rem;
+  height: 1rem;
+  rotate: var(--heading, 0deg);
+  transition: rotate var(--dur) var(--ease-out);
 }
 
-.map-pin[data-done] .map-pin__badge {
-  background: var(--ui-text);
-  color: var(--pin-done);
-}
-
-.map-pin[data-selected] .map-pin__head,
-.map-pin:hover .map-pin__head {
-  transform: scale(1.12);
-}
-
-.map-pin__distance {
-  padding: 0.1rem 0.45rem;
-  background: var(--pin-label-bg);
-  font-size: var(--fs-ui-xs);
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-.map-pin:focus-visible {
+.city-player:focus-visible {
   outline: none;
 }
 
-.map-pin:focus-visible .map-pin__head {
+.city-player:focus-visible .city-player__dot {
   outline: 3px solid var(--ui-focus);
-  outline-offset: 6px;
+  outline-offset: 4px;
 }
 
-/* Tu posición */
-.map-home {
-  position: absolute;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.25rem;
-  translate: -50% -50%;
+/* Cubo oculto del mapa: discreto */
+.city-marker--cube .hidden-cube,
+.city-flat__cube .hidden-cube {
+  opacity: 0.6;
 }
 
-.map-home__logo {
-  width: 2.75rem;
-  height: auto;
-  filter: drop-shadow(0 4px 10px var(--pin));
+.city-marker--cube .hidden-cube__body,
+.city-flat__cube .hidden-cube__body {
+  stroke: var(--map-player);
 }
 
-.map-home__label {
-  padding: 0.1rem 0.45rem;
-  background: var(--pin-label-bg);
-  color: var(--ui-text);
-  font-size: var(--fs-ui-xs);
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-.map-cube {
-  position: absolute;
-  translate: -50% -50%;
-}
-
-.map-cube .hidden-cube {
-  opacity: 0.55;
-}
-
-.map-cube .hidden-cube__body {
-  stroke: var(--pin);
-}
-
-/* ---------- Tarjeta de misión ---------- */
+/* ---------- Tarjeta de misión (tooltip de la referencia) ---------- */
 .mission-card {
   position: relative;
-  width: min(23rem, calc(100vw - 2rem));
-  padding: 1rem 1.1rem 0.9rem;
-  border-top: 4px solid var(--mission-accent);
-  background: var(--mission-card);
+  width: min(22rem, calc(100vw - 2rem));
+  padding: 0.85rem 1rem 0.8rem;
+  border-top: 3px solid var(--mission-accent);
+  background: var(--hud-tooltip);
   box-shadow: var(--ui-shadow);
   color: var(--ui-text);
+  backdrop-filter: blur(6px);
 }
 
 .map-card {
   position: absolute;
   z-index: 10;
-  transform: translate(var(--card-shift, 44px), -50%);
+  transform: translate(var(--card-shift, 48px), -50%);
 }
 
 .mission-card__tag {
   position: absolute;
-  top: -1.5rem;
-  right: 0;
+  top: -1.45rem;
+  left: 0;
   padding: 0.25rem 0.5rem;
   background: var(--mission-accent);
   color: var(--mission-accent-text);
   font-family: var(--font-display);
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   font-weight: 800;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   line-height: 1;
   text-transform: uppercase;
 }
@@ -273,83 +408,65 @@
   color: var(--ui-text);
 }
 
-.mission-card__head {
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  padding-right: 2.25rem;
-}
-
-.mission-card__initial {
-  display: grid;
-  place-items: center;
-  width: 2.6rem;
-  height: 2.6rem;
-  flex: none;
-  background: var(--mission-accent);
-  color: var(--mission-accent-text);
-  font-family: var(--font-display);
-  font-size: 1.4rem;
-  font-weight: 800;
-}
-
 .mission-card__title {
+  padding-right: 2.25rem;
   font-family: var(--font-display);
-  font-size: clamp(1.5rem, 1.25rem + 0.8vw, 1.9rem);
+  font-size: clamp(1.45rem, 1.2rem + 0.8vw, 1.85rem);
   font-weight: 800;
+  letter-spacing: 0.02em;
   line-height: 0.95;
   text-transform: uppercase;
 }
 
-.mission-card__reward {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin-top: 0.75rem;
-  font-weight: 600;
-}
-
-.mission-card__heart {
-  width: 1rem;
-  height: 1rem;
-  color: var(--mission-accent);
-  fill: var(--mission-accent);
-}
-
 .mission-card__summary {
-  margin-top: 0.35rem;
+  margin-top: 0.4rem;
+  font-size: var(--fs-ui-sm);
   line-height: 1.45;
-  color: var(--text-soft);
+  color: var(--ui-muted);
+}
+
+.mission-card__rows {
+  display: flex;
+  flex-direction: column;
+  margin-top: 0.65rem;
+  border-top: 1px solid var(--hud-bar-line);
+}
+
+.mission-card__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.32rem 0;
+  border-bottom: 1px solid var(--hud-bar-line);
+  font-size: var(--fs-ui-xs);
+}
+
+.mission-card__row dt {
+  flex: none;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ui-muted);
+}
+
+.mission-card__row dd {
+  min-width: 0;
+  font-weight: 700;
+  text-align: right;
 }
 
 .mission-card__foot {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 0.5rem;
-  margin-top: 0.85rem;
-  padding-top: 0.7rem;
-  border-top: 1px solid var(--ui-line);
-}
-
-.mission-card__place {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: var(--fs-ui-sm);
-  color: var(--ui-muted);
-}
-
-.mission-card__place .g-icon {
-  width: 1rem;
-  height: 1rem;
+  margin-top: 0.75rem;
 }
 
 .mission-card__close {
   position: absolute;
-  top: 0.4rem;
-  right: 0.4rem;
+  top: 0.25rem;
+  right: 0.25rem;
   display: grid;
   place-items: center;
   width: var(--tap);
@@ -361,63 +478,98 @@
   color: var(--ui-text);
 }
 
-/* ---------- HUD ---------- */
-.hud {
+/* ---------- HUD: barra superior ---------- */
+.hud-top {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
   z-index: 20;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
   gap: 0.75rem;
-  padding: clamp(0.6rem, 1.5vw, 1rem) clamp(0.6rem, 2vw, 1.5rem);
+  padding: clamp(0.5rem, 1.2vw, 0.9rem) clamp(0.6rem, 2vw, 1.5rem);
   pointer-events: none;
 }
 
-.hud > * {
+.hud-top > * {
   pointer-events: auto;
 }
 
-.hud__progress {
-  width: min(100%, 26rem);
-  padding: 0.75rem 0.9rem;
-  border-top: 3px solid var(--mission-accent);
-  background: var(--mission-card);
-  box-shadow: var(--ui-shadow);
+.hud-clock {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.7rem;
+  background: var(--hud-bar);
   color: var(--ui-text);
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
 }
 
-.hud__counters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.9rem;
-  margin-top: 0.5rem;
-  font-size: var(--fs-ui-xs);
-  font-weight: 700;
+.hud-clock .g-icon {
+  width: 1rem;
+  height: 1rem;
   color: var(--ui-muted);
 }
 
-.hud__counters span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
+.hud-tabs {
+  display: flex;
+  align-items: stretch;
+  background: var(--hud-bar);
+  box-shadow: var(--ui-shadow);
 }
 
-.hud__counters .g-icon {
-  width: 0.95rem;
-  height: 0.95rem;
+.hud-tab {
+  min-height: var(--tap);
+  padding: 0 clamp(0.75rem, 1.6vw, 1.4rem);
+  color: var(--ui-muted);
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 0.9rem + 0.4vw, 1.25rem);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition:
+    color var(--dur-fast) var(--ease-in-out),
+    background-color var(--dur-fast) var(--ease-in-out);
 }
 
-.hud__guest {
-  margin-top: 0.4rem;
-  font-size: var(--fs-ui-xs);
-  color: var(--peach);
+.hud-tab:hover {
+  color: var(--ui-text);
 }
 
-.hud__actions {
+.hud-tab[aria-selected='true'] {
+  background: var(--mission-accent);
+  color: var(--mission-accent-text);
+}
+
+.hud-tab:focus-visible {
+  outline: 3px solid var(--ui-focus);
+  outline-offset: -3px;
+}
+
+.hud-tabs__key {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  min-width: 1.6rem;
+  height: 1.6rem;
+  margin: 0 0.45rem;
+  border-radius: 999px;
+  background: var(--ui-key-bg);
+  color: var(--ui-key-text);
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.hud-top__actions {
+  justify-self: end;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -428,6 +580,149 @@
   box-shadow: var(--ui-shadow);
 }
 
+/* ---------- Raíl de filtros (izquierda) ---------- */
+.hud-rail {
+  position: absolute;
+  top: 50%;
+  left: clamp(0.5rem, 1.5vw, 1.25rem);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  translate: 0 -50%;
+}
+
+.hud-rail__btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  background: var(--hud-bar);
+  color: var(--ui-muted);
+  box-shadow: var(--ui-shadow);
+  transition:
+    color var(--dur-fast) var(--ease-in-out),
+    background-color var(--dur-fast) var(--ease-in-out);
+}
+
+.hud-rail__btn .g-icon {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+.hud-rail__btn:hover {
+  color: var(--ui-text);
+}
+
+/* Activo: franja de color a la izquierda */
+.hud-rail__btn[aria-pressed='true'] {
+  background: var(--ui-panel-3);
+  color: var(--ui-text);
+}
+
+.hud-rail__btn[aria-pressed='true']::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 4px;
+  background: var(--accent, var(--mission-accent));
+}
+
+.hud-rail__btn:focus-visible {
+  outline: 3px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+
+/* Rombo amarillo: quedan cosas por hacer en ese filtro */
+.hud-rail__new {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.3rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  background: var(--hud-new);
+  rotate: 45deg;
+}
+
+/* ---------- Contadores (derecha) ---------- */
+.hud-stats {
+  position: absolute;
+  top: calc(var(--tap) + clamp(1.2rem, 2.6vw, 2rem));
+  right: clamp(0.6rem, 2vw, 1.5rem);
+  z-index: 20;
+  width: min(15rem, calc(100vw - 6rem));
+  padding: 0.6rem 0.75rem;
+  background: var(--hud-bar);
+  box-shadow: var(--ui-shadow);
+  color: var(--ui-text);
+}
+
+.hud-stats__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.85rem;
+  margin-top: 0.45rem;
+  font-size: var(--fs-ui-xs);
+  font-weight: 800;
+  color: var(--ui-muted);
+}
+
+.hud-stats__row > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.hud-stats__row .g-icon {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.hud__guest,
+.hud__note {
+  margin-top: 0.4rem;
+  font-size: var(--fs-ui-xs);
+  line-height: 1.35;
+}
+
+.hud__guest {
+  color: var(--peach);
+}
+
+.hud__note {
+  color: var(--ui-muted);
+}
+
+/* ---------- Pestañas INFORME y PROGRESO ---------- */
+.hud-panel {
+  position: absolute;
+  top: calc(var(--tap) + clamp(1.2rem, 2.6vw, 2rem));
+  bottom: 4.5rem;
+  left: 50%;
+  z-index: 15;
+  width: min(40rem, calc(100vw - 1.5rem));
+  padding: 1rem 1.1rem 1.25rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  translate: -50% 0;
+  background: var(--ui-panel-glass);
+  box-shadow: var(--ui-shadow);
+  color: var(--ui-text);
+}
+
+.hud-panel__title {
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 1.3rem + 1vw, 2.2rem);
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+/* ---------- Zoom e indicaciones ---------- */
 .map-zoom {
   position: absolute;
   right: clamp(0.6rem, 2vw, 1.5rem);
@@ -439,13 +734,9 @@
 }
 
 .map-hints .hint {
-  color: var(--pin);
+  padding: 0.2rem 0.5rem;
+  background: var(--hud-bar);
   text-shadow: none;
-}
-
-.map-hints .hint__key {
-  background: var(--pin);
-  color: var(--ui-text);
 }
 
 /* ---------- Pausa y lista de misiones ---------- */
@@ -546,7 +837,7 @@
   color: var(--ui-success);
 }
 
-/* ---------- Móvil ---------- */
+/* ---------- Pantallas estrechas ---------- */
 @media (max-width: 640px) {
   /* La tarjeta pasa a hoja inferior */
   .map-card {
@@ -560,14 +851,20 @@
     z-index: 40;
   }
 
-  .hud__progress {
-    width: 100%;
-    order: 2;
+  .hud-top {
+    grid-template-columns: auto 1fr;
+    row-gap: 0.45rem;
   }
 
-  .hud__actions {
-    width: 100%;
-    order: 1;
+  .hud-tabs {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: stretch;
+  }
+
+  .hud-tab {
+    flex: 1;
+    padding: 0 0.4rem;
   }
 
   .hud__quick span {
@@ -578,13 +875,45 @@
     clip-path: inset(50%);
   }
 
+  .hud-stats {
+    top: calc(var(--tap) * 2 + 1.5rem);
+    width: auto;
+    left: 4rem;
+    padding: 0.45rem 0.6rem;
+  }
+
+  .hud-rail {
+    top: calc(var(--tap) * 2 + 1.5rem);
+    translate: none;
+  }
+
+  .hud-rail__btn {
+    width: var(--tap);
+    height: var(--tap);
+  }
+
+  .hud-panel {
+    top: calc(var(--tap) * 2 + 1.5rem);
+  }
+
   .map-zoom {
     bottom: 5.5rem;
   }
+
+  .map-screen:has(.map-card) .map-hints,
+  .map-screen:has(.map-card) .map-zoom {
+    display: none;
+  }
 }
 
-@media (max-width: 640px) {
-  .map-screen:has(.map-card) .map-hints {
-    display: none;
+@media (prefers-reduced-motion: reduce) {
+  .city-pin[data-selected] .city-pin__ring,
+  .city-player__ring {
+    animation: none;
+  }
+
+  .city-pin__body,
+  .city-player__arrow {
+    transition: none;
   }
 }

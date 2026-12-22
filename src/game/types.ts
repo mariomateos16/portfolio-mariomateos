@@ -15,6 +15,10 @@ export interface Save {
   endingSeen: boolean
   /** Ya se mostró el trofeo del 100 %. */
   trophySeen: boolean
+  /** Tiempo jugado acumulado (ms). Partidas anteriores al mapa 3D: 0. */
+  playTimeMs: number
+  /** Dónde reaparece el jugador en el mapa (junto a la última misión visitada); null = plaza central. */
+  playerAt: { x: number; y: number } | null
 }
 
 export interface Settings {

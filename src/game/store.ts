@@ -5,7 +5,8 @@ import { SLOT_COUNT, type Save, type Settings } from './types'
 
 /** Clave versionada en localStorage. Si cambia el esquema: subir STORE_VERSION y migrar. */
 export const STORAGE_KEY = 'mm-saves-v1'
-const STORE_VERSION = 1
+// v2 (mapa 3D): las partidas ganan playTimeMs y playerAt. Las v1 se migran con valores por defecto.
+const STORE_VERSION = 2
 
 interface PersistedState {
   /** Índice 0 = ranura 1. null = vacía. */
@@ -35,6 +36,9 @@ interface GameState extends PersistedState {
   setLocation: (path: string) => void
   markEnding: () => void
   markTrophy: () => void
+  /** Suma tiempo jugado a la partida en curso. */
+  addPlayTime: (ms: number) => void
+  setPlayerAt: (point: { x: number; y: number }) => void
   setSettings: (patch: Partial<Settings>) => void
   resetAll: () => void
 }
@@ -55,6 +59,8 @@ export function freshSave(id: number): Save {
     lastLocation: '/prologo',
     endingSeen: false,
     trophySeen: false,
+    playTimeMs: 0,
+    playerAt: null,
   }
 }
 
@@ -78,7 +84,18 @@ function sanitizeSave(value: unknown, id: number): Save | null {
     lastLocation: typeof value.lastLocation === 'string' && value.lastLocation.startsWith('/') ? value.lastLocation : '/mapa',
     endingSeen: value.endingSeen === true,
     trophySeen: value.trophySeen === true,
+    playTimeMs: typeof value.playTimeMs === 'number' && Number.isFinite(value.playTimeMs) && value.playTimeMs > 0 ? Math.round(value.playTimeMs) : 0,
+    playerAt: sanitizePoint(value.playerAt),
   }
+}
+
+/** Punto dentro del mundo del mapa (1600 × 1000, con margen) o null. */
+function sanitizePoint(value: unknown): { x: number; y: number } | null {
+  if (!isRecord(value)) return null
+  const { x, y } = value
+  if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y)) return null
+  if (x < -100 || x > 1700 || y < -100 || y > 1100) return null
+  return { x, y }
 }
 
 function sanitizeSettings(value: unknown): Settings {
@@ -188,6 +205,14 @@ export const useGame = create<GameState>()(
         markTrophy: () => {
           mutate((save) => (save.trophySeen ? null : { ...save, trophySeen: true }))
         },
+        addPlayTime: (ms) => {
+          if (!Number.isFinite(ms) || ms <= 0) return
+          mutate((save) => ({ ...save, playTimeMs: save.playTimeMs + Math.round(ms) }))
+        },
+        setPlayerAt: (point) => {
+          const safe = sanitizePoint(point)
+          if (safe) mutate((save) => ({ ...save, playerAt: safe }))
+        },
 
         setSettings: (patch) => set({ settings: sanitizeSettings({ ...get().settings, ...patch }) }),
 
@@ -205,8 +230,8 @@ export const useGame = create<GameState>()(
         settings: state.settings,
         pocket: state.pocket,
       }),
-      // Migraciones: cada versión antigua se lleva a la actual. Hoy solo existe la v1,
-      // así que cualquier cosa desconocida se valida y se limpia.
+      // Migraciones: cada versión antigua se lleva a la actual. v1 → v2 solo añade campos con
+      // valor por defecto, y sanitizeState los rellena; cualquier cosa desconocida se valida y se limpia.
       migrate: (persisted) => sanitizeState(persisted),
       merge: (persisted, current) => ({ ...current, ...sanitizeState(persisted) }),
     },

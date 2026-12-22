@@ -13,7 +13,7 @@ import { progressOf } from '../game/progress'
 import { selectContinueSlot, useGame } from '../game/store'
 import { SLOT_COUNT, type Save } from '../game/types'
 import { useDocumentMeta, useEscape } from '../hooks/useGameHooks'
-import CityMap from '../map/CityMap'
+import CityMapFlat from '../map/CityMapFlat'
 import '../styles/slots.css'
 
 type Pending = { kind: 'overwrite' | 'delete'; slot: number } | null
@@ -24,7 +24,7 @@ function SavePreview({ slot, save }: { slot: number; save: Save | null }) {
     <aside className="save-preview" aria-live="polite" aria-label="Vista previa de la ranura">
       <h2 className="save-preview__title">{save ? `Partida ${slot} (${progress.percent} %)` : `Ranura ${slot}`}</h2>
       <div className="save-preview__art">
-        <CityMap className="save-preview__map" labels={false}>
+        <CityMapFlat className="save-preview__map" labels={false}>
           {[...mainMissions, ...sideMissions].map((mission) => {
             const done = save
               ? save.completedMissions.includes(mission.id) || save.completedSide.includes(mission.id)
@@ -40,7 +40,7 @@ function SavePreview({ slot, save }: { slot: number; save: Save | null }) {
               />
             )
           })}
-        </CityMap>
+        </CityMapFlat>
       </div>
       {save ? (
         <dl className="save-preview__stats">

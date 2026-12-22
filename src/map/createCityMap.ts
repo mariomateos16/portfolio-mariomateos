@@ -18,13 +18,16 @@ setWorkerUrl(workerUrl)
 export { MapLibreMap }
 export type CityMap = MapLibreMap
 
-/** Margen de mar alrededor de la ciudad que se puede ver (unidades de mundo). */
+/** Margen de mar alrededor de la ciudad que se puede ver (unidades de mundo). En vertical es mayor:
+ *  en un móvil en vertical se ve casi todo el alto del mundo y, sin margen, el mapa no podría
+ *  moverse arriba y abajo (la chincheta seleccionada quedaría bajo la hoja de la tarjeta). */
 const MARGIN = 160
+const MARGIN_Y = 480
 
 /** Inclinación por defecto: deja ver los laterales como en las referencias (a 0° solo se ven techos). */
 export const DEFAULT_PITCH = 20
 
-export const CITY_BOUNDS = worldBounds(-MARGIN, -MARGIN, WORLD_W + MARGIN, WORLD_H + MARGIN)
+export const CITY_BOUNDS = worldBounds(-MARGIN, -MARGIN_Y, WORLD_W + MARGIN, WORLD_H + MARGIN_Y)
 
 export interface CreateCityMapOptions extends Partial<Omit<MapOptions, 'container' | 'style'>> {
   /** Para capturas (city:preview): conserva el búfer para poder leer el lienzo. */

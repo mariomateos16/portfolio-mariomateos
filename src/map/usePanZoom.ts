@@ -225,6 +225,12 @@ export function usePanZoom(viewportRef: RefObject<HTMLElement | null>, { width, 
     [panTo],
   )
 
+  /** Desplaza la vista en píxeles de pantalla (teclado: flechas y WASD). */
+  const panBy = useCallback((dx: number, dy: number) => {
+    const v = viewRef.current
+    apply({ ...v, x: v.x - dx, y: v.y - dy })
+  }, [apply])
+
   /** true si el último gesto fue un arrastre (para no tomarlo como clic en una chincheta). */
   const wasDrag = useCallback(() => moved.current > DRAG_THRESHOLD, [])
 
@@ -248,5 +254,5 @@ export function usePanZoom(viewportRef: RefObject<HTMLElement | null>, { width, 
     action()
   }
 
-  return { view, zoomBy, reset, panTo, ensureVisible, wasDrag, onKeyDown, size }
+  return { view, zoomBy, reset, panTo, panBy, ensureVisible, wasDrag, onKeyDown, size }
 }
