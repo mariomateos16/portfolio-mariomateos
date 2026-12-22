@@ -70,3 +70,20 @@ techo y lateral distintos.
   distinga del fondo rosa y lila del resto del juego.
 - **Nombres, iconos y paleta propios.** No se ha copiado ningún texto, icono ni logotipo de la
   referencia.
+
+## Ronda 2: línea base (etiqueta `pre-ronda2-mapa`)
+
+Build de producción servido con `vite preview`, 3 pasadas por medida y la mediana. La carga del
+equipo varía mucho de un día a otro: comparar solo cifras del mismo día.
+
+| `/mapa` | Lighthouse (pasadas) | Mediana | FCP | LCP | TBT | CLS |
+|---|---|---|---|---|---|---|
+| Móvil | 48 / 47 / 47 | **47** | 3,1 s | 5,0 s | 2,1 s | 0,011 |
+| Escritorio | 74 / 73 / 74 | **74** | 0,76 s | 1,1 s | 0,52 s | 0,035 |
+
+fps mientras se desplaza y se hace zoom: escritorio 1440 px 36 / 44 / 86 (mediana 44); móvil
+emulado 390 px con CPU ×4: 61 / 62 / 63 (mediana 62).
+
+| Autovía antes (vista normal) | Autovía antes (vista 3D) |
+|---|---|
+| ![Autovía antes, vista normal](comparativa/autovia-antes-2d.jpg) | ![Autovía antes, vista 3D](comparativa/autovia-antes-3d.jpg) |
