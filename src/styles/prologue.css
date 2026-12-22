@@ -1,0 +1,29 @@
+/* ============ PRÓLOGO (Hero del portafolio, sin cabecera) ============ */
+.prologue {
+  --header-h: 0px;
+  position: relative;
+}
+
+.prologue__chapter {
+  position: absolute;
+  top: clamp(1rem, 3vw, 1.75rem);
+  left: 50%;
+  z-index: 5;
+  translate: -50% 0;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* "Saltar prólogo" ocupa el sitio del indicador de scroll */
+.hero__skip {
+  min-height: var(--tap);
+  justify-content: center;
+}
+
+.hero__skip-icon {
+  animation: none;
+}

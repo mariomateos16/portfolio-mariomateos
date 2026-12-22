@@ -11,6 +11,11 @@ import { EASE, MOTION_OK, gsap, useGSAP } from '../lib/gsap'
 import Icon from './Icon'
 import SocialIcons from './SocialIcons'
 
+interface HeroAction {
+  label: string
+  onClick: () => void
+}
+
 interface HeroProps {
   ref?: Ref<HTMLElement>
   socials: SocialLink[]
@@ -18,13 +23,21 @@ interface HeroProps {
   introDone: boolean
   /** Referencia al CTA principal, para saber cuándo sale de pantalla. */
   ctaRef?: Ref<HTMLAnchorElement>
-  onNavigate: (id: SectionId) => void
+  onNavigate?: (id: SectionId) => void
+  /**
+   * Prólogo del juego: el CTA pasa a ser `primaryAction` ("Comenzar"), el indicador de scroll
+   * pasa a `skipAction` ("Saltar prólogo") y no hay salida fijada por scroll.
+   * Sin estas props, el hero se comporta como en el portafolio de una página.
+   */
+  primaryAction?: HeroAction
+  skipAction?: HeroAction
 }
 
 /**
  * Hero: MISMO reparto que el original (texto a la izquierda, foto a la derecha; apilado en móvil).
  */
-function Hero({ ref, socials, introDone, ctaRef, onNavigate }: HeroProps) {
+function Hero({ ref, socials, introDone, ctaRef, onNavigate, primaryAction, skipAction }: HeroProps) {
+  const isPrologue = Boolean(primaryAction)
   const scopeRef = useRef<HTMLDivElement>(null)
   const typingRef = useRef<HTMLSpanElement>(null)
   const frameRef = useRef<HTMLDivElement>(null)
@@ -38,6 +51,8 @@ function Hero({ ref, socials, introDone, ctaRef, onNavigate }: HeroProps) {
     () => {
       const mm = gsap.matchMedia()
       mm.add(MOTION_OK, () => {
+        // Ajuste "Reducir movimiento" del juego: sin entrada ni salida animadas.
+        if (reduced) return
         const q = gsap.utils.selector(scopeRef)
 
         // ---- Entrada secuenciada (se reproduce al terminar la intro) ----
@@ -73,7 +88,7 @@ function Hero({ ref, socials, introDone, ctaRef, onNavigate }: HeroProps) {
 
         // ---- Salida ligada al scroll: el hero se fija, se reduce y se oscurece ----
         const section = scopeRef.current?.closest('section')
-        if (!section) return
+        if (!section || isPrologue) return
         const exit = gsap.timeline({
           defaults: { ease: 'none' },
           scrollTrigger: {
@@ -100,17 +115,17 @@ function Hero({ ref, socials, introDone, ctaRef, onNavigate }: HeroProps) {
       })
       return () => mm.revert()
     },
-    { scope: scopeRef },
+    { scope: scopeRef, dependencies: [reduced, isPrologue] },
   )
 
   useEffect(() => {
     if (introDone) entranceRef.current?.play()
-  }, [introDone])
+  }, [introDone, reduced])
 
   // "Sobre Mí" es también la sección siguiente: el CTA y el indicador de scroll llevan a ella.
   const goToAbout = (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault()
-    onNavigate('about')
+    onNavigate?.('about')
   }
 
   return (
@@ -140,10 +155,17 @@ function Hero({ ref, socials, introDone, ctaRef, onNavigate }: HeroProps) {
             </h1>
 
             <div className="hero__actions">
-              <a ref={ctaRef} href="#about" className="btn btn--primary hero__cta hero__reveal" onClick={goToAbout}>
-                Sobre Mí
-                <Icon name="arrowDown" className="btn__icon btn__icon--down" />
-              </a>
+              {primaryAction ? (
+                <button type="button" className="btn btn--primary hero__cta hero__reveal" onClick={primaryAction.onClick}>
+                  {primaryAction.label}
+                  <Icon name="arrowRight" className="btn__icon btn__icon--move" />
+                </button>
+              ) : (
+                <a ref={ctaRef} href="#about" className="btn btn--primary hero__cta hero__reveal" onClick={goToAbout}>
+                  Sobre Mí
+                  <Icon name="arrowDown" className="btn__icon btn__icon--down" />
+                </a>
+              )}
               <SocialIcons links={socials} className="hero__socials hero__reveal" />
             </div>
           </div>
@@ -163,10 +185,19 @@ function Hero({ ref, socials, introDone, ctaRef, onNavigate }: HeroProps) {
           </div>
         </div>
 
-        <a href="#about" className="hero__scroll" onClick={goToAbout}>
-          <span>Desliza para ver más</span>
-          <Icon name="chevronDown" className="hero__scroll-icon" />
-        </a>
+        {skipAction ? (
+          <button type="button" className="hero__scroll hero__skip" onClick={skipAction.onClick}>
+            <span>{skipAction.label}</span>
+            <Icon name="arrowRight" className="hero__scroll-icon hero__skip-icon" />
+          </button>
+        ) : (
+          !isPrologue && (
+            <a href="#about" className="hero__scroll" onClick={goToAbout}>
+              <span>Desliza para ver más</span>
+              <Icon name="chevronDown" className="hero__scroll-icon" />
+            </a>
+          )
+        )}
       </div>
     </section>
   )
