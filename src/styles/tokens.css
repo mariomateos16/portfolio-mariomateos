@@ -128,3 +128,75 @@
   --dur-slow: 0.5s;
   --dur-fade: 1s;
 }
+
+/*
+ * TOKENS DEL JUEGO (menús, ranuras, mapa, misiones)
+ * Estilo inspirado en la interacción de las capturas de docs/referencias (no en su material).
+ */
+:root {
+  /* ---------- Paneles de menú ---------- */
+  --ui-panel: #1b1a2e;
+  --ui-panel-2: #232238;
+  --ui-panel-3: #2c2b46;
+  --ui-panel-glass: rgba(22, 21, 39, 0.9);
+  --ui-line: rgba(255, 255, 255, 0.14);
+  --ui-line-strong: rgba(255, 255, 255, 0.3);
+  --ui-text: #f4f2ff;
+  --ui-muted: #a9a9c0; /* 7:1 sobre --ui-panel */
+  --ui-select: linear-gradient(90deg, #ffffff 0%, #f1f0f8 50%, rgba(255, 255, 255, 0) 100%); /* texto oscuro encima */
+  --ui-select-text: #14131f;
+  /* En las ranuras hay fecha a la derecha: el degradado no llega a transparente */
+  --ui-select-slot: linear-gradient(90deg, #ffffff 0%, #f1f0f8 60%, rgba(241, 240, 248, 0.72) 100%);
+  --ui-text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+  --ui-hover: rgba(255, 255, 255, 0.07);
+  --ui-veil: linear-gradient(90deg, rgba(14, 13, 26, 0.55) 0%, rgba(14, 13, 26, 0.35) 60%, rgba(14, 13, 26, 0.6) 100%);
+  --ui-scrim: rgba(9, 8, 18, 0.72);
+  --ui-key-bg: rgba(255, 255, 255, 0.92);
+  --ui-key-text: #14131f;
+  --ui-success: #8be3b5;
+  --ui-danger: #ff8c9e;
+  --ui-focus: #ffd4a8;
+  --ui-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.75);
+
+  /* ---------- Pantalla de partidas ---------- */
+  --save-bg: linear-gradient(160deg, #b0449f 0%, #7d2d96 100%);
+  --save-silhouette: rgba(70, 18, 92, 0.42);
+  --save-line: rgba(255, 255, 255, 0.22);
+  --save-muted: #f3dcf5; /* sobre el magenta, contraste AA */
+
+  /* ---------- Mapa y misiones ---------- */
+  --map-land: #e6e8f0;
+  --map-block: #c9cde3;
+  --map-road: #ffffff;
+  --map-avenue: #fbf1c9;
+  --map-park: #a9d6a0;
+  --map-water: #8fc7ea;
+  --map-water-deep: #6fb4e0;
+  --map-label: rgba(46, 50, 92, 0.55);
+  --map-sea: #8fc7ea;
+  --mission-card: #2a2d4a;
+  --mission-card-2: #222540;
+  --mission-accent: #e987b8; /* borde superior, etiqueta, insignia */
+  --mission-accent-text: #2a1022;
+  --pin: #23253f;
+  --pin-ring: #ffffff;
+  --pin-done: #3fae7a;
+  --pin-side: #4a4f86;
+  --pin-label-bg: rgba(35, 37, 63, 0.88);
+
+  /* ---------- Logro / final ---------- */
+  --trophy-from: #ffe08a;
+  --trophy-to: var(--orange);
+
+  /* ---------- Tipografía de la interfaz de juego ---------- */
+  --fs-ui-xs: 0.75rem;
+  --fs-ui-sm: 0.875rem;
+  --fs-ui: 1rem;
+  --fs-ui-lg: clamp(1.05rem, 0.98rem + 0.3vw, 1.2rem);
+  --fs-ui-title: clamp(2rem, 1.4rem + 2.4vw, 3.25rem);
+  --fs-ui-mega: clamp(3rem, 1.6rem + 7vw, 8rem);
+  --fs-ui-crumb: clamp(1rem, 0.9rem + 0.5vw, 1.35rem);
+
+  --hud-h: 64px;
+  --tap: 44px; /* objetivo táctil mínimo */
+}

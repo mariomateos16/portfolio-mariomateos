@@ -1,0 +1,800 @@
+/* ============================================================
+ * INTERFAZ DE JUEGO (común a todas las pantallas)
+ * Todo el color sale de tokens.css (--ui-*, --mission-*, --map-*).
+ * ============================================================ */
+
+/* ---------- Pantalla ---------- */
+.screen {
+  position: relative;
+  min-height: 100svh;
+  color: var(--ui-text);
+  isolation: isolate;
+}
+
+.screen-loader {
+  position: fixed;
+  inset: 0;
+  background: var(--ui-panel);
+}
+
+.screen-corner {
+  position: fixed;
+  top: clamp(0.75rem, 2vw, 1.5rem);
+  right: clamp(0.75rem, 2vw, 1.5rem);
+  z-index: 30;
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* ---------- Fondo desenfocado de menús (MenuBackdrop) ---------- */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--ui-panel);
+}
+
+.backdrop__art {
+  position: absolute;
+  inset: -6%;
+  transform: scale(1.08);
+  filter: blur(42px) saturate(1.3);
+  transition: transform 0.6s var(--ease-out);
+}
+
+.backdrop__img {
+  position: absolute;
+  object-fit: cover;
+}
+
+.backdrop__img--a {
+  top: 18%;
+  left: 38%;
+  width: 34%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.backdrop__img--b {
+  top: 0;
+  right: 0;
+  width: 45%;
+  height: 55%;
+  opacity: 0.85;
+}
+
+.backdrop__img--c {
+  bottom: 0;
+  left: 30%;
+  width: 70%;
+  height: 45%;
+  opacity: 0.8;
+}
+
+.backdrop__veil {
+  position: absolute;
+  inset: 0;
+  background: var(--ui-veil);
+}
+
+/* Variante de la pantalla de partidas: degradado magenta con siluetas propias */
+.backdrop--save {
+  background: var(--save-bg);
+}
+
+.backdrop__skyline {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: min(70vw, 900px);
+  height: auto;
+  fill: var(--save-silhouette);
+}
+
+/* ---------- Tipografía de interfaz ---------- */
+.ui-crumb {
+  font-family: var(--font-display);
+  font-size: var(--fs-ui-crumb);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--ui-muted);
+}
+
+.ui-heading {
+  font-family: var(--font-display);
+  font-size: var(--fs-ui-title);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--ui-text);
+}
+
+.text-sunset {
+  background: var(--grad-sunset-x);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.g-icon {
+  width: 1.25em;
+  height: 1.25em;
+  flex: none;
+}
+
+/* ---------- Botones de interfaz ---------- */
+.g-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: var(--tap);
+  padding: 0 1.15rem;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-family: var(--font-body);
+  font-size: var(--fs-ui);
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--ui-text);
+  transition:
+    background-color var(--dur-fast) var(--ease-in-out),
+    color var(--dur-fast) var(--ease-in-out),
+    border-color var(--dur-fast) var(--ease-in-out),
+    transform var(--dur) var(--ease-out);
+}
+
+.g-btn .g-icon {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+.g-btn:hover {
+  transform: translateY(-1px);
+}
+
+.g-btn--sm {
+  min-height: 2.5rem;
+  padding: 0 0.9rem;
+  font-size: var(--fs-ui-sm);
+}
+
+.g-btn--lg {
+  min-height: 3.4rem;
+  padding: 0 1.6rem;
+  font-size: var(--fs-ui-lg);
+}
+
+.g-btn--primary,
+.g-btn--light {
+  background: var(--ui-text);
+  color: var(--ui-select-text);
+}
+
+.g-btn--primary:hover,
+.g-btn--light:hover {
+  background: var(--cream);
+}
+
+.g-btn--accent {
+  background: var(--mission-accent);
+  color: var(--mission-accent-text);
+}
+
+.g-btn--accent:hover {
+  background: var(--pink);
+}
+
+.g-btn--ghost {
+  border-color: var(--ui-line-strong);
+  background: transparent;
+}
+
+.g-btn--ghost:hover {
+  background: var(--ui-hover);
+  border-color: var(--ui-text);
+}
+
+.g-btn--danger {
+  background: var(--ui-danger);
+  color: var(--ui-select-text);
+}
+
+.g-btn--danger:hover {
+  background: var(--pink);
+}
+
+/* Botón de icono cuadrado (HUD, silencio, zoom) */
+.g-icon-btn {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  border: 1px solid var(--ui-line);
+  border-radius: 4px;
+  background: var(--ui-panel-glass);
+  color: var(--ui-text);
+  backdrop-filter: blur(6px);
+  transition:
+    background-color var(--dur-fast) var(--ease-in-out),
+    color var(--dur-fast) var(--ease-in-out);
+}
+
+.g-icon-btn:hover,
+.g-icon-btn[aria-pressed='true'] {
+  background: var(--ui-text);
+  color: var(--ui-select-text);
+}
+
+.g-icon-btn .g-icon {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+:where(.screen, .dialog-scrim, .toast-host) :focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 3px;
+  box-shadow: none;
+  border-radius: 4px;
+}
+
+/* ---------- Lista de menú (barra de selección en degradado) ---------- */
+.menu-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--ui-line);
+}
+
+.menu-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  width: 100%;
+  min-height: 3.1rem;
+  padding: 0.55rem 0.9rem;
+  border-bottom: 1px solid var(--ui-line);
+  font-size: var(--fs-ui-lg);
+  font-weight: 500;
+  text-align: left;
+  color: var(--ui-text);
+  isolation: isolate;
+}
+
+/* La barra se dibuja en un pseudo-elemento para poder animarla (scaleX) sin tocar el layout */
+.menu-item::before {
+  content: '';
+  position: absolute;
+  inset: 2px 0;
+  z-index: -1;
+  background: var(--ui-select);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.22s var(--ease-out);
+}
+
+.menu-item[data-active] {
+  color: var(--ui-select-text);
+}
+
+.menu-item[data-active]::before {
+  transform: scaleX(1);
+}
+
+.menu-item[aria-disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.menu-item__icon {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+.menu-item__label {
+  flex: 1;
+}
+
+.menu-item__detail {
+  font-size: var(--fs-ui-xs);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ui-muted);
+  white-space: nowrap;
+}
+
+.menu-item[data-active] .menu-item__detail {
+  color: var(--ui-select-text);
+  opacity: 0.7;
+}
+
+.menu-item:focus-visible {
+  outline-offset: -2px;
+}
+
+/* ---------- Indicaciones de controles ---------- */
+.hintbar {
+  position: fixed;
+  right: clamp(0.75rem, 2vw, 1.75rem);
+  bottom: clamp(0.75rem, 2vw, 1.5rem);
+  z-index: 25;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.35rem 1.1rem;
+  pointer-events: none;
+}
+
+.hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--ui-text);
+  text-shadow: var(--ui-text-shadow);
+  pointer-events: auto;
+}
+
+.hint--action {
+  min-height: var(--tap);
+  padding: 0 0.25rem;
+}
+
+.hint--action:hover .hint__label {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.hint__key {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.6rem;
+  height: 1.6rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--ui-key-bg);
+  color: var(--ui-key-text);
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-shadow: none;
+}
+
+/* Táctil: sin teclas; las indicaciones con acción pasan a ser botones visibles */
+@media (hover: none) and (pointer: coarse) {
+  .hint--keyboard,
+  .hint__key {
+    display: none;
+  }
+
+  .hint--action {
+    padding: 0 1rem;
+    border: 1px solid var(--ui-line-strong);
+    border-radius: 4px;
+    background: var(--ui-panel-glass);
+    text-shadow: none;
+  }
+}
+
+/* ---------- Panel ---------- */
+.g-panel {
+  position: relative;
+  padding: clamp(1.1rem, 2.5vw, 1.75rem);
+  border: 1px solid var(--ui-line);
+  border-top: 3px solid var(--mission-accent);
+  background: var(--ui-panel-2);
+  box-shadow: var(--ui-shadow);
+}
+
+.g-panel--flat {
+  border-top-width: 1px;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  padding: 0;
+}
+
+.g-panel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.g-panel__title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--ui-text);
+}
+
+.g-panel__title-icon {
+  width: 1.15rem;
+  height: 1.15rem;
+  color: var(--mission-accent);
+}
+
+.g-panel__meta {
+  font-size: var(--fs-ui-sm);
+  font-weight: 700;
+  color: var(--ui-muted);
+}
+
+.g-panel__lead {
+  max-width: 62ch;
+  font-size: var(--fs-ui-lg);
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+
+/* ---------- Barra de progreso ---------- */
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.progress__track {
+  position: relative;
+  flex: 1;
+  min-width: 8rem;
+  height: 0.55rem;
+  overflow: hidden;
+  background: var(--ui-line);
+}
+
+.progress__fill {
+  position: absolute;
+  inset: 0;
+  background: var(--grad-sunset-x);
+  transform-origin: left;
+}
+
+.progress__value {
+  min-width: 3.6ch;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* ---------- Avisos (toasts) ---------- */
+.toast-host {
+  position: fixed;
+  top: clamp(4.5rem, 9vh, 6rem);
+  left: 50%;
+  z-index: 300;
+  width: min(92vw, 30rem);
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.85rem 0.75rem 0.85rem 0.95rem;
+  border-top: 3px solid var(--mission-accent);
+  background: var(--mission-card);
+  box-shadow: var(--ui-shadow);
+  color: var(--ui-text);
+  pointer-events: auto;
+}
+
+.toast--collectible {
+  border-top-color: var(--peach);
+}
+
+.toast__badge {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  background: var(--mission-accent);
+  color: var(--mission-accent-text);
+}
+
+.toast--collectible .toast__badge {
+  background: var(--peach);
+}
+
+.toast__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.toast__title {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.toast__sub {
+  font-size: var(--fs-ui-sm);
+  color: var(--ui-muted);
+}
+
+.toast__close {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  color: var(--ui-muted);
+}
+
+.toast__close svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* ---------- Diálogo ---------- */
+.dialog-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: var(--ui-scrim);
+  backdrop-filter: blur(4px);
+}
+
+.dialog {
+  width: min(100%, 30rem);
+  max-height: calc(100svh - 2rem);
+  overflow-y: auto;
+  padding: clamp(1.25rem, 3vw, 1.75rem);
+  border-top: 3px solid var(--mission-accent);
+  background: var(--ui-panel);
+  box-shadow: var(--ui-shadow);
+  color: var(--ui-text);
+  overscroll-behavior: contain;
+}
+
+.dialog__title {
+  margin-bottom: 0.85rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 1.3rem + 1vw, 2.2rem);
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.dialog__body {
+  color: var(--text-soft);
+}
+
+.dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 1.5rem;
+}
+
+/* ---------- Ajustes ---------- */
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.settings__title {
+  margin-bottom: 0.25rem;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ui-muted);
+}
+
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--ui-line);
+}
+
+.setting__text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.setting__label {
+  font-weight: 650;
+}
+
+.setting__desc {
+  font-size: var(--fs-ui-sm);
+  color: var(--ui-muted);
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: var(--tap);
+  flex: none;
+  font-size: var(--fs-ui-sm);
+  font-weight: 700;
+}
+
+.switch__track {
+  position: relative;
+  width: 2.9rem;
+  height: 1.6rem;
+  border-radius: 999px;
+  background: var(--ui-line-strong);
+  transition: background-color var(--dur-fast) var(--ease-in-out);
+}
+
+.switch__thumb {
+  position: absolute;
+  top: 0.2rem;
+  left: 0.2rem;
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 50%;
+  background: var(--ui-text);
+  transition: transform var(--dur) var(--ease-out);
+}
+
+.switch[aria-checked='true'] .switch__track {
+  background: var(--mission-accent);
+}
+
+.switch[aria-checked='true'] .switch__thumb {
+  transform: translateX(1.3rem);
+}
+
+.range {
+  width: min(12rem, 45%);
+  min-height: var(--tap);
+  accent-color: var(--mission-accent);
+}
+
+/* ---------- Coleccionable escondido ---------- */
+.hidden-cube {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  opacity: 0.38;
+  transition:
+    opacity var(--dur) var(--ease-out),
+    transform var(--dur) var(--ease-out);
+}
+
+.hidden-cube svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.hidden-cube__body {
+  fill: var(--brand-teal);
+  stroke: var(--ui-text);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+.hidden-cube__m {
+  fill: none;
+  stroke: var(--ui-text);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hidden-cube:hover,
+.hidden-cube:focus-visible {
+  opacity: 1;
+  transform: rotate(-12deg) scale(1.15);
+}
+
+.hidden-cube.is-found {
+  opacity: 0.9;
+  cursor: default;
+}
+
+.hidden-cube.is-found .hidden-cube__body {
+  fill: var(--peach);
+}
+
+/* ---------- Listas de estado (pausa) ---------- */
+.check-list,
+.collectible-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.check-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--ui-line);
+  color: var(--ui-muted);
+}
+
+.check-list li[data-done] {
+  color: var(--ui-text);
+}
+
+.check-list li[data-done] .g-icon {
+  color: var(--ui-success);
+}
+
+.collectible-list li {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--ui-line);
+  color: var(--ui-muted);
+}
+
+.collectible-list li[data-found] {
+  color: var(--ui-text);
+}
+
+.collectible-list li[data-found] > .g-icon {
+  color: var(--peach);
+}
+
+.collectible-list p {
+  font-size: var(--fs-ui-sm);
+  color: var(--ui-muted);
+}
+
+/* ---------- Marca TODO (solo en desarrollo) ---------- */
+.todo {
+  display: inline-block;
+  padding: 0.1rem 0.4rem;
+  border: 1px dashed var(--orange);
+  font-size: var(--fs-ui-xs);
+  font-weight: 700;
+  color: var(--orange);
+}
+
+/* ---------- Movimiento reducido (ajuste del juego) ----------
+ * Igual que la consulta de base.css, pero activada desde Ajustes ([data-reduce-motion] en <html>).
+ */
+[data-reduce-motion] *,
+[data-reduce-motion] *::before,
+[data-reduce-motion] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}
