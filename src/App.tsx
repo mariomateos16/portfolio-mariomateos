@@ -1,80 +1,83 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
-import Header from './components/Header'
-import Hero from './components/Hero'
-import SplashIntro from './components/SplashIntro'
-import { navLinks } from './data/navLinks'
-import { socials } from './data/socials'
-import { useActiveSection } from './hooks/useActiveSection'
-import { useInView } from './hooks/useInView'
-import { useSmoothScroll } from './hooks/useSmoothScroll'
-import { ScrollTrigger } from './lib/gsap'
-import { shouldShowIntro } from './lib/intro'
+import { Suspense, lazy, useEffect, type ReactNode } from 'react'
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { installAudio } from './audio/sfx'
+import RequireSession from './components/game/RequireSession'
+import { useReducedMotion } from './hooks/useReducedMotion'
 
-// Lo que queda bajo el hero se carga en un chunk aparte (mismo módulo para ambas piezas).
-const BelowFoldSections = lazy(() => import('./components/BelowFold').then((m) => ({ default: m.BelowFoldSections })))
-const PageEnd = lazy(() => import('./components/BelowFold').then((m) => ({ default: m.PageEnd })))
+// Los avisos usan GSAP: en chunk aparte para que el chunk inicial no cargue la librería.
+const ToastHost = lazy(() => import('./components/game/ToastHost'))
+
+// Una pantalla = un chunk (React.lazy).
+const BootScreen = lazy(() => import('./screens/BootScreen'))
+const SlotsScreen = lazy(() => import('./screens/SlotsScreen'))
+const SettingsScreen = lazy(() => import('./screens/SettingsScreen'))
+const PrologueScreen = lazy(() => import('./screens/PrologueScreen'))
+const MapScreen = lazy(() => import('./screens/MapScreen'))
+const AboutMission = lazy(() => import('./screens/missions/AboutMission'))
+const SkillsMission = lazy(() => import('./screens/missions/SkillsMission'))
+const ProjectsMission = lazy(() => import('./screens/missions/ProjectsMission'))
+const ProjectDetailMission = lazy(() => import('./screens/missions/ProjectDetailMission'))
+const ContactMission = lazy(() => import('./screens/missions/ContactMission'))
+const CompletedScreen = lazy(() => import('./screens/CompletedScreen'))
+const QuickMode = lazy(() => import('./screens/QuickMode'))
+const NotFoundScreen = lazy(() => import('./screens/NotFoundScreen'))
+
+const inGame = (node: ReactNode) => <RequireSession>{node}</RequireSession>
+
+/** Sube al inicio en cada cambio de pantalla. */
+function ScrollReset() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
+  return null
+}
+
+/** Refleja "Reducir movimiento" (sistema o ajuste) en <html> para el CSS. */
+function MotionFlag() {
+  const reduced = useReducedMotion()
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-reduce-motion', reduced)
+  }, [reduced])
+  return null
+}
+
+function ScreenLoader() {
+  return (
+    <div className="screen-loader" role="status">
+      <span className="sr-only">Cargando…</span>
+    </div>
+  )
+}
 
 function App() {
-  const [showIntro] = useState(shouldShowIntro)
-  const [introDone, setIntroDone] = useState(!showIntro)
-  const onIntroDone = useCallback(() => setIntroDone(true), [])
-
-  // true cuando las secciones diferidas ya están en el DOM.
-  const [sectionsReady, setSectionsReady] = useState(false)
-  const onSectionsReady = useCallback(() => setSectionsReady(true), [])
-
-  const { sectionRefs, scrollToSection } = useSmoothScroll()
-  const active = useActiveSection(sectionRefs, sectionsReady)
-
-  // Un solo botón primario por vista: el CTA de la cabecera aparece cuando el del hero
-  // sale de pantalla y se oculta en Contacto, que tiene su propio primario.
-  const heroCtaRef = useRef<HTMLAnchorElement>(null)
-  const heroCtaVisible = useInView(heroCtaRef)
-  const contactVisible = useInView(sectionRefs.contact, false, sectionsReady)
-
-  // Recalcula los ScrollTrigger cuando cargan las fuentes, las imágenes y las secciones diferidas.
-  useEffect(() => {
-    const refresh = () => ScrollTrigger.refresh()
-    document.fonts?.ready.then(refresh)
-    window.addEventListener('load', refresh)
-    return () => window.removeEventListener('load', refresh)
-  }, [])
-
-  useEffect(() => {
-    if (sectionsReady) ScrollTrigger.refresh()
-  }, [sectionsReady])
+  useEffect(() => installAudio(), [])
 
   return (
-    <div className="layout">
-      <a
-        className="skip-link"
-        href="#home"
-        onClick={(event) => {
-          event.preventDefault()
-          scrollToSection('home')
-        }}
-      >
-        Saltar al contenido
-      </a>
-      {showIntro && <SplashIntro onDone={onIntroDone} />}
-      <Header
-        links={navLinks}
-        socials={socials}
-        active={active}
-        showCta={!heroCtaVisible && !contactVisible}
-        onNavigate={scrollToSection}
-      />
-      <main>
-        <Hero ref={sectionRefs.home} socials={socials} introDone={introDone} ctaRef={heroCtaRef} onNavigate={scrollToSection} />
-        {/* El hueco reservado evita que el pie suba pegado al hero mientras llega el chunk. */}
-        <Suspense fallback={<div className="below-fold-placeholder" />}>
-          <BelowFoldSections sectionRefs={sectionRefs} onReady={onSectionsReady} />
-        </Suspense>
-      </main>
-      <Suspense fallback={null}>
-        <PageEnd onNavigate={scrollToSection} />
+    <BrowserRouter>
+      <ScrollReset />
+      <MotionFlag />
+      <Suspense fallback={<ScreenLoader />}>
+        <Routes>
+          <Route path="/" element={<BootScreen />} />
+          <Route path="/cargar" element={<SlotsScreen />} />
+          <Route path="/ajustes" element={<SettingsScreen />} />
+          <Route path="/prologo" element={inGame(<PrologueScreen />)} />
+          <Route path="/mapa" element={inGame(<MapScreen />)} />
+          <Route path="/mision/sobre-mi" element={inGame(<AboutMission />)} />
+          <Route path="/mision/habilidades" element={inGame(<SkillsMission />)} />
+          <Route path="/mision/proyectos" element={inGame(<ProjectsMission />)} />
+          <Route path="/mision/proyectos/:slug" element={inGame(<ProjectDetailMission />)} />
+          <Route path="/mision/contacto" element={inGame(<ContactMission />)} />
+          <Route path="/completado" element={inGame(<CompletedScreen />)} />
+          <Route path="/rapido" element={<QuickMode />} />
+          <Route path="*" element={<NotFoundScreen />} />
+        </Routes>
       </Suspense>
-    </div>
+      <Suspense fallback={null}>
+        <ToastHost />
+      </Suspense>
+    </BrowserRouter>
   )
 }
 

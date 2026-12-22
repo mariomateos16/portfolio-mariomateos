@@ -1,0 +1,27 @@
+/* ============ MODO RÁPIDO ============ */
+.quick-back {
+  position: fixed;
+  left: clamp(0.75rem, 2vw, 1.5rem);
+  bottom: clamp(0.75rem, 2vw, 1.5rem);
+  z-index: 120;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--tap);
+  padding: 0 1.1rem;
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--ui-panel-glass);
+  backdrop-filter: blur(8px);
+  color: var(--ui-text);
+  font-weight: 700;
+  box-shadow: var(--ui-shadow);
+  transition:
+    background-color var(--dur-fast) var(--ease-in-out),
+    color var(--dur-fast) var(--ease-in-out);
+}
+
+.quick-back:hover {
+  background: var(--ui-text);
+  color: var(--ui-select-text);
+}
