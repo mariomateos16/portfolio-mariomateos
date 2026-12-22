@@ -1,0 +1,590 @@
+/* ============ MAPA (captura 04) ============ */
+.map-screen {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  /* Fuera de la ciudad hay mar: en pantallas verticales el mapa se ve como una isla */
+  background: var(--map-sea);
+}
+
+.map-viewport {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none; /* arrastre y pellizco propios */
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.map-viewport.is-dragging {
+  cursor: grabbing;
+}
+
+.map-viewport:focus-visible {
+  outline: 3px solid var(--mission-accent);
+  outline-offset: -3px;
+}
+
+.map-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.city-map {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.city-map__labels {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.map-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.map-overlay > * {
+  pointer-events: auto;
+}
+
+/* ---------- Chinchetas ---------- */
+.map-pin {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  /* El centro de la cabeza (no del bloque con la distancia) cae sobre el punto del mapa */
+  translate: -50% -1.55rem;
+  color: var(--ui-text);
+}
+
+.map-pin--side {
+  translate: -50% -1.15rem;
+}
+
+.map-pin__head {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3.1rem;
+  height: 3.1rem;
+  border-radius: 50%;
+  background: var(--pin);
+  box-shadow: 0 6px 16px -6px var(--pin);
+  transition: transform var(--dur) var(--ease-out);
+}
+
+.map-pin--side .map-pin__head {
+  width: 2.3rem;
+  height: 2.3rem;
+  background: var(--pin-side);
+}
+
+/* Área táctil ≥ 44 px también en las pequeñas */
+.map-pin--side::before {
+  content: '';
+  position: absolute;
+  inset: -0.5rem;
+}
+
+.map-pin__icon {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+.map-pin__letter {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+/* Anillo (como el de la referencia): arco blanco alrededor */
+.map-pin__ring {
+  position: absolute;
+  inset: -0.45rem;
+  border: 3px solid var(--pin-ring);
+  border-right-color: transparent;
+  border-radius: 50%;
+  opacity: 0.95;
+}
+
+.map-pin:not([data-done]) .map-pin__ring {
+  animation: pin-spin 2.8s linear infinite;
+}
+
+.map-pin--main:not([data-done]) .map-pin__head::after {
+  content: '';
+  position: absolute;
+  inset: -0.45rem;
+  border-radius: 50%;
+  border: 2px solid var(--mission-accent);
+  animation: pin-pulse 1.8s var(--ease-out) infinite;
+}
+
+@keyframes pin-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pin-pulse {
+  from {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+.map-pin__badge {
+  position: absolute;
+  top: -0.55rem;
+  right: -0.55rem;
+  display: grid;
+  place-items: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 50%;
+  background: var(--mission-accent);
+  color: var(--mission-accent-text);
+}
+
+.map-pin__badge .g-icon {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+.map-pin[data-done] .map-pin__head {
+  background: var(--pin-done);
+}
+
+.map-pin[data-done] .map-pin__badge {
+  background: var(--ui-text);
+  color: var(--pin-done);
+}
+
+.map-pin[data-selected] .map-pin__head,
+.map-pin:hover .map-pin__head {
+  transform: scale(1.12);
+}
+
+.map-pin__distance {
+  padding: 0.1rem 0.45rem;
+  background: var(--pin-label-bg);
+  font-size: var(--fs-ui-xs);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.map-pin:focus-visible {
+  outline: none;
+}
+
+.map-pin:focus-visible .map-pin__head {
+  outline: 3px solid var(--ui-focus);
+  outline-offset: 6px;
+}
+
+/* Tu posición */
+.map-home {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  translate: -50% -50%;
+}
+
+.map-home__logo {
+  width: 2.75rem;
+  height: auto;
+  filter: drop-shadow(0 4px 10px var(--pin));
+}
+
+.map-home__label {
+  padding: 0.1rem 0.45rem;
+  background: var(--pin-label-bg);
+  color: var(--ui-text);
+  font-size: var(--fs-ui-xs);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.map-cube {
+  position: absolute;
+  translate: -50% -50%;
+}
+
+.map-cube .hidden-cube {
+  opacity: 0.55;
+}
+
+.map-cube .hidden-cube__body {
+  stroke: var(--pin);
+}
+
+/* ---------- Tarjeta de misión ---------- */
+.mission-card {
+  position: relative;
+  width: min(23rem, calc(100vw - 2rem));
+  padding: 1rem 1.1rem 0.9rem;
+  border-top: 4px solid var(--mission-accent);
+  background: var(--mission-card);
+  box-shadow: var(--ui-shadow);
+  color: var(--ui-text);
+}
+
+.map-card {
+  position: absolute;
+  z-index: 10;
+  transform: translate(var(--card-shift, 44px), -50%);
+}
+
+.mission-card__tag {
+  position: absolute;
+  top: -1.5rem;
+  right: 0;
+  padding: 0.25rem 0.5rem;
+  background: var(--mission-accent);
+  color: var(--mission-accent-text);
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.mission-card__tag.is-done {
+  background: var(--pin-done);
+  color: var(--ui-text);
+}
+
+.mission-card__head {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding-right: 2.25rem;
+}
+
+.mission-card__initial {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  flex: none;
+  background: var(--mission-accent);
+  color: var(--mission-accent-text);
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+.mission-card__title {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 1.25rem + 0.8vw, 1.9rem);
+  font-weight: 800;
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+
+.mission-card__reward {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+  font-weight: 600;
+}
+
+.mission-card__heart {
+  width: 1rem;
+  height: 1rem;
+  color: var(--mission-accent);
+  fill: var(--mission-accent);
+}
+
+.mission-card__summary {
+  margin-top: 0.35rem;
+  line-height: 1.45;
+  color: var(--text-soft);
+}
+
+.mission-card__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--ui-line);
+}
+
+.mission-card__place {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: var(--fs-ui-sm);
+  color: var(--ui-muted);
+}
+
+.mission-card__place .g-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.mission-card__close {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  color: var(--ui-muted);
+}
+
+.mission-card__close:hover {
+  color: var(--ui-text);
+}
+
+/* ---------- HUD ---------- */
+.hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: clamp(0.6rem, 1.5vw, 1rem) clamp(0.6rem, 2vw, 1.5rem);
+  pointer-events: none;
+}
+
+.hud > * {
+  pointer-events: auto;
+}
+
+.hud__progress {
+  width: min(100%, 26rem);
+  padding: 0.75rem 0.9rem;
+  border-top: 3px solid var(--mission-accent);
+  background: var(--mission-card);
+  box-shadow: var(--ui-shadow);
+  color: var(--ui-text);
+}
+
+.hud__counters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+  margin-top: 0.5rem;
+  font-size: var(--fs-ui-xs);
+  font-weight: 700;
+  color: var(--ui-muted);
+}
+
+.hud__counters span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.hud__counters .g-icon {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.hud__guest {
+  margin-top: 0.4rem;
+  font-size: var(--fs-ui-xs);
+  color: var(--peach);
+}
+
+.hud__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+.hud__quick {
+  box-shadow: var(--ui-shadow);
+}
+
+.map-zoom {
+  position: absolute;
+  right: clamp(0.6rem, 2vw, 1.5rem);
+  bottom: clamp(4rem, 9vh, 5rem);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.map-hints .hint {
+  color: var(--pin);
+  text-shadow: none;
+}
+
+.map-hints .hint__key {
+  background: var(--pin);
+  color: var(--ui-text);
+}
+
+/* ---------- Pausa y lista de misiones ---------- */
+.pause {
+  width: min(100%, 32rem);
+}
+
+.pause__status {
+  margin: -0.25rem 0 1rem;
+  font-size: var(--fs-ui-sm);
+  font-weight: 700;
+  color: var(--ui-muted);
+}
+
+.pause__section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.pause__subtitle {
+  margin-top: 1rem;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ui-muted);
+}
+
+.pause__back {
+  margin-top: 1.25rem;
+}
+
+.mission-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+
+.mission-list__item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--ui-line);
+  background: var(--ui-panel-2);
+  text-align: left;
+  transition: background-color var(--dur-fast) var(--ease-in-out);
+}
+
+.mission-list__item:hover {
+  background: var(--ui-panel-3);
+}
+
+.mission-list__initial {
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  flex: none;
+  background: var(--mission-accent);
+  color: var(--mission-accent-text);
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+
+.mission-list__initial--side {
+  background: var(--pin-side);
+  color: var(--ui-text);
+}
+
+.mission-list__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mission-list__text span {
+  font-size: var(--fs-ui-xs);
+  color: var(--ui-muted);
+}
+
+.mission-list__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: var(--fs-ui-xs);
+  font-weight: 700;
+  color: var(--ui-muted);
+}
+
+.mission-list__item[data-done] .mission-list__status {
+  color: var(--ui-success);
+}
+
+/* ---------- Móvil ---------- */
+@media (max-width: 640px) {
+  /* La tarjeta pasa a hoja inferior */
+  .map-card {
+    position: fixed;
+    left: 0.75rem !important;
+    right: 0.75rem;
+    top: auto !important;
+    bottom: 0.75rem;
+    width: auto;
+    transform: none;
+    z-index: 40;
+  }
+
+  .hud__progress {
+    width: 100%;
+    order: 2;
+  }
+
+  .hud__actions {
+    width: 100%;
+    order: 1;
+  }
+
+  .hud__quick span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .map-zoom {
+    bottom: 5.5rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .map-screen:has(.map-card) .map-hints {
+    display: none;
+  }
+}
