@@ -1,0 +1,162 @@
+/* ============ ARRANQUE: "Pulsa para empezar" ============ */
+.press-start {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--splash-bg);
+  color: var(--ui-text);
+}
+
+.press-start__button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 2rem;
+}
+
+.press-start__logo {
+  width: clamp(6rem, 18vw, 9rem);
+  height: auto;
+}
+
+.press-start__title {
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 1.5rem + 4vw, 4.5rem);
+  font-weight: 800;
+  line-height: 0.9;
+  text-transform: uppercase;
+  background: var(--grad-text-x);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.press-start__cta {
+  margin-top: 1.5rem;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+  animation: press-blink 1.6s var(--ease-in-out) infinite;
+}
+
+@keyframes press-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.press-start__quick {
+  position: absolute;
+  bottom: 1.5rem;
+  left: 50%;
+  translate: -50% 0;
+  min-height: var(--tap);
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--fs-ui-sm);
+  color: var(--text-muted);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  white-space: nowrap;
+}
+
+.press-start__quick:hover {
+  color: var(--ui-text);
+}
+
+/* ============ MENÚ PRINCIPAL ============ */
+.menu-screen {
+  min-height: 100svh;
+}
+
+.menu-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 26rem);
+  min-height: 100svh;
+  padding: clamp(1.25rem, 3vw, 2rem) clamp(1rem, 2vw, 1.75rem) 6rem;
+  background: linear-gradient(90deg, var(--ui-panel) 0%, var(--ui-panel) 75%, transparent 100%);
+}
+
+.menu-panel--wide {
+  width: min(100%, 38rem);
+  background: linear-gradient(90deg, var(--ui-panel) 0%, var(--ui-panel) 85%, transparent 100%);
+}
+
+.menu-panel__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  align-self: flex-start;
+  margin-bottom: clamp(2rem, 8vh, 5rem);
+  text-align: left;
+}
+
+.menu-panel__logo {
+  width: 3.75rem;
+  height: auto;
+  transition: transform var(--dur) var(--ease-out);
+}
+
+.menu-panel__brand:hover .menu-panel__logo {
+  transform: rotate(-6deg);
+}
+
+.menu-panel__brand:active .menu-panel__logo {
+  transform: scale(0.92);
+}
+
+.menu-panel__name {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 0.9;
+  text-transform: uppercase;
+  color: var(--ui-text);
+}
+
+.menu-panel__heading {
+  margin-bottom: 1rem;
+  font-size: clamp(1.75rem, 1.4rem + 1vw, 2.25rem);
+}
+
+.menu-panel .ui-crumb {
+  margin-top: clamp(1rem, 6vh, 4rem);
+}
+
+.menu-panel .ui-heading + .settings {
+  margin-top: 1.5rem;
+}
+
+.menu-panel__note {
+  margin-top: 1.25rem;
+  font-size: var(--fs-ui-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ui-muted);
+}
+
+.settings-screen__back {
+  align-self: flex-start;
+  margin-top: 2rem;
+}
+
+/* Móvil: el panel ocupa toda la pantalla */
+@media (max-width: 640px) {
+  .menu-panel,
+  .menu-panel--wide {
+    width: 100%;
+    background: var(--ui-panel-glass);
+  }
+
+  .menu-panel__brand {
+    margin-bottom: 2.5rem;
+  }
+}
