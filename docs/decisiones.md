@@ -98,26 +98,28 @@ paneles oscuros con el contenido de la sección
 
 Guardado: Zustand + `persist`, clave `mm-saves-v1`, `version` + `migrate`. El almacenamiento va
 envuelto en `try/catch` y con validación: un JSON corrupto o un `localStorage` bloqueado deja
-la app funcionando con estado limpio (en memoria). Se persisten `saves` (5 ranuras), `activeSlot`
-y `settings`; el invitado no se persiste.
+la app funcionando con estado limpio (en memoria). Se persisten `saves` (5 ranuras), `activeSlot`,
+`settings` y `pocket` (coleccionables encontrados sin partida, ver decisión 14); el invitado no se persiste.
 
 ## 5. Estructura de carpetas
 
 ```
 src/
-  game/        store.ts (partidas, ajustes, persistencia), missions.ts, collectibles.ts,
-               progress.ts, ui.ts (toasts y avisos pendientes), session.ts, hooks
+  game/        store.ts (partidas, ajustes, persistencia), storage.ts (localStorage seguro),
+               missions.ts, collectibles.ts, progress.ts, actions.ts, ui.ts (avisos), types.ts
   audio/       synth.ts (Web Audio), sfx.ts (efectos con volumen/silencio)
-  components/  (los del portafolio, reutilizados)  game/ (MenuList, Panel, HintBar, Slot,
-               MissionCard, MapPin, ProgressBar, Toast, Dialog, Trophy, …)
-  screens/     Boot, MainMenu, Slots, Settings, Prologue, MapScreen, missions/*, Completed, QuickMode
-  map/         CityMap.tsx (SVG), pins.ts, usePanZoom.ts
+  components/  (los del portafolio, reutilizados)  game/ (MenuList, HintBar, Slot, MissionCard,
+               MapPin, ProgressBar, ToastHost, Dialog, Trophy, Screen, RequireSession, …)
+  screens/     BootScreen, MainMenu, SlotsScreen, SettingsScreen, PrologueScreen, MapScreen
+               (+ map/PauseMenu, map/MissionListDialog), missions/*, CompletedScreen,
+               NotFoundScreen, QuickMode
+  map/         CityMap.tsx (SVG), usePanZoom.ts
   styles/      tokens.css (+ tokens del juego), un CSS por pantalla
 ```
 
 ## 6. Decisiones tomadas por defecto
 
-1. **`layout__home` → Prólogo.** `Prologue` reutiliza `Hero` tal cual (mismo reparto 50/50, typed.js, tilt). A `Hero` se le añadieron props opcionales (`primaryAction`, `variant`) para cambiar el CTA por "Comenzar" y quitar la salida fijada por scroll; sin ellas se comporta como antes. Cambiarlo = editar solo `screens/Prologue.tsx`.
+1. **`layout__home` → Prólogo.** `Prologue` reutiliza `Hero` tal cual (mismo reparto 50/50, typed.js, tilt). A `Hero` se le añadieron props opcionales (`primaryAction`, `skipAction`) para cambiar el CTA por "Comenzar" y quitar la salida fijada por scroll; sin ellas se comporta como antes. Cambiarlo = editar solo `screens/PrologueScreen.tsx`.
 2. **Tipografía:** se mantienen las fuentes ya autoalojadas del proyecto: *Big Shoulders Display* (condensada pesada, titulares) y *Figtree* (geométrica, cuerpo). Cumplen lo pedido y evitan otra descarga.
 3. **"Guardar partida" no existe como opción:** el guardado es automático en cada cambio (más seguro en web). En pausa, "Guardar y salir" solo vuelve al menú.
 4. **5 ranuras** en una sola página: la paginación muestra "1 / 1".
@@ -130,3 +132,7 @@ src/
 11. **Invitado en memoria:** al recargar un enlace directo sin partida se empieza de cero.
 12. **Intro:** "Pulsa para empezar" solo cuando la intro se va a mostrar (primera visita de la sesión y sin movimiento reducido); sirve para desbloquear el audio.
 13. Pre-renderizado estático para SEO: mejora futura (hay `<noscript>` con nombre, rol y enlaces).
+14. **Coleccionables sin partida ("bolsillo"):** el del menú se puede encontrar antes de empezar. Se guarda en `pocket` y se suma a la siguiente partida (nueva, cargada o de invitado), con aviso "se sumará a tu próxima partida". Así no se pierde.
+15. **Sin transición en la carga directa:** si la página se abre directamente en una ruta (primera entrada del historial), la pantalla aparece sin fundido ni iris, para que el contenido se pinte cuanto antes (LCP). Las transiciones solo se ven al navegar dentro del juego.
+16. **Avisos y GSAP fuera del chunk principal:** `ToastHost` se carga con `React.lazy`, así el menú inicial no descarga GSAP antes de tiempo.
+17. **Despliegue SPA:** `public/_redirects` (Netlify) y `rewrites` en `vercel.json` sirven `index.html` en cualquier ruta, para que los enlaces directos y las recargas funcionen.

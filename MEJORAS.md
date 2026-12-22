@@ -1,5 +1,8 @@
 # Mejoras pendientes
 
+> Documento heredado de `portfolio-react`. Los pendientes actuales del portafolio-juego están en
+> [docs/pendientes.md](docs/pendientes.md).
+
 Fallos heredados del portfolio original, anotados durante la migración 1:1. Este documento recoge
 su estado tras el rediseño.
 
