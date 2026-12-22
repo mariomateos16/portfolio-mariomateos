@@ -148,3 +148,48 @@ El juego anterior al mapa 3D está en `main` y en la etiqueta `pre-mapa-3d`.
     - peticiones externas: 0.
     Cumple el mínimo de 45 fps si se limita la densidad de píxeles, así que la alternativa B (Three.js) no hace falta. Se limita `pixelRatio` a 1,5 en pantallas táctiles y a 2 en el resto.
 20. **Worker de MapLibre:** la versión 6 es ESM y carga su worker al lado de su propio archivo. Al empaquetarla se indica su URL con `setWorkerUrl` y `?url`, así que sale como archivo propio en `dist/assets`.
+
+21. **Escala y proyección.** 1 unidad del sistema de 1600×1000 de `missions.ts` = 2 m: la ciudad
+    mide 3,2 × 2 km. `src/map/projection.ts` la convierte en coordenadas geográficas alrededor de
+    (0°, 0°) con una transformación lineal: a esa escala la deformación de Mercator es
+    despreciable y las coordenadas de las misiones no cambian.
+22. **Generador ejecutado con Vite (SSR)** en vez de `tsx`/`ts-node`: no añade dependencias y usa la
+    misma resolución de módulos que el proyecto. Los GeoJSON se versionan; `npm run city -- --check`
+    comprueba que coinciden con la semilla.
+23. **Tipos de estilo de MapLibre** importados de `@maplibre/maplibre-gl-style-spec` (dependencia de
+    `maplibre-gl`; la v6 no los reexporta). Solo tipos: no añade código al bundle.
+24. **Tiempo jugado** (`playTimeMs`): cuenta mientras hay una pantalla de juego abierta y visible
+    (no en el menú ni con la pestaña oculta), se vuelca cada 15 s y al salir. El reloj del HUD
+    muestra `mm:ss` (y `h:mm:ss` a partir de una hora).
+25. **El jugador reaparece junto a la última misión** (`playerAt`, 16 unidades al sur de la
+    chincheta). Sin partida previa, empieza en la rotonda del centro (`homePoint`). Guardado v2:
+    los dos campos son opcionales y una partida v1 se migra con valores por defecto.
+26. **Enter inicia y F fija el destino.** El brief pide Enter para "Fijar destino", pero en el juego
+    actual Enter ya inicia la misión de la chincheta enfocada (y lo esperan teclado y lectores de
+    pantalla). Se mantiene Enter = Iniciar y "Fijar destino" pasa a F. El botón de la tarjeta hace
+    lo mismo con ratón o dedo.
+27. **Motor por URL y respaldo:** `?mapa=plano` / `?mapa=3d` lo fuerzan. Sin WebGL, o si el chunk o
+    el contexto WebGL fallan, se pasa al mapa plano con un aviso. Con movimiento reducido solo se
+    usa el plano en equipos modestos (≤ 2 núcleos o ≤ 2 GB); si no, el 3D sin vuelos de cámara.
+28. **Rendimiento:** sin MSAA (`antialias: false`): en la Intel UHD del equipo la vista general a
+    1440 px pasa de ~37 a más de 60 fps y, con formas rectas y colores planos, apenas se nota.
+    `pixelRatio` máximo de 1,5 en táctil y 2 en el resto.
+29. **Carga diferida con miniatura.** `/mapa` pinta al instante el HUD y `preview-city.webp`
+    colocada con el mismo encuadre que la cámara inicial (`src/map/camera.ts`). MapLibre se pide
+    cuando esa imagen ha cargado (o a los 2,5 s) y la retira al terminar de dibujar. Las
+    chinchetas aparecen con el mapa 3D.
+30. **Datos de la ciudad como `.json` en el build:** casi ningún servidor comprime
+    `application/geo+json`. Con la extensión `.json` pasan de ~1 MB a ~147 KB por la red. En el
+    código y en Git siguen siendo `.geojson`.
+31. **`map-preview.html`** es una herramienta de desarrollo (la ciudad sin interfaz, con cámara por
+    URL). La usan `npm run city:preview` y las capturas de la comparativa. No entra en el build.
+32. **Miniaturas** en lugar de los SVG: vista previa de las ranuras (cenital, con las misiones en %)
+    y fondo de la pantalla de partidas (vista inclinada teñida por el degradado con
+    `mix-blend-mode: luminosity`). El skyline SVG y su token `--save-silhouette` desaparecen.
+    `CityMapFlat` queda solo como respaldo sin WebGL.
+33. **Rótulos de lugar:** los cuatro del brief (Barrio Origen, Distrito Stack, Puerto Deploy, Plaza
+    del Mensaje) y otros propios: Centro, Ladera y, más pequeños, Bahía Píxel, Parque Caché y
+    Playa Localhost. Son HTML (sin `glyphs`) y no se pueden pulsar.
+34. **`chunkSizeWarningLimit: 1100`** en `vite.config.ts`: el único chunk de más de 500 KB es
+    MapLibre (~990 KB, ~261 KB con gzip). Se carga en diferido y cumple el presupuesto de 300 KB
+    gzip. Subir el límite evita un aviso que no tiene arreglo.

@@ -8,6 +8,7 @@ Hecho con **Vite + React 19 + TypeScript**, CSS propio, **GSAP**, **React Router
 Todo el contenido sale de `src/data/` y todo el material es propio (ver [docs/licencias.md](docs/licencias.md)).
 
 - Diseño, rutas y decisiones: [docs/decisiones.md](docs/decisiones.md)
+- Mapa 3D frente a las referencias: [docs/comparativa-mapa.md](docs/comparativa-mapa.md) · paleta: [docs/paleta-mapa.md](docs/paleta-mapa.md)
 - Lo que falta: [docs/pendientes.md](docs/pendientes.md)
 - Rediseño anterior (heredado): [docs/decisiones-rediseno.md](docs/decisiones-rediseno.md) y [MEJORAS.md](MEJORAS.md)
 
@@ -19,6 +20,8 @@ npm run dev       # http://localhost:5173
 npm run build     # tsc -b && vite build → dist/
 npm run preview   # sirve dist/
 npm run lint      # oxlint
+npm run city      # regenera la ciudad del mapa (src/map/data/*.geojson)
+npm run city:preview  # miniaturas de la ciudad (public/map/preview-*.webp; necesita Chrome)
 ```
 
 Se publica tal cual en Netlify (`netlify.toml` + `public/_redirects`) o Vercel (`vercel.json`).
@@ -57,13 +60,21 @@ src/
 ├─ game/            store.ts (Zustand + persist, clave mm-saves-v1), storage.ts, missions.ts,
 │                   collectibles.ts, progress.ts, actions.ts, ui.ts, types.ts
 ├─ audio/           synth.ts (Web Audio) y sfx.ts (efectos, volumen y silencio)
-├─ map/             CityMap.tsx (SVG de la ciudad) y usePanZoom.ts (zoom y arrastre)
+├─ map/             mapa 3D: MapView3D (MapLibre GL, carga diferida), style.ts (capas desde
+│                   tokens), createCityMap.ts, projection.ts, routing.ts (Dijkstra), places.ts,
+│                   camera.ts, data/*.geojson (generados) · respaldo sin WebGL: MapViewFlat +
+│                   CityMapFlat (SVG) + usePanZoom
 ├─ screens/         Boot, MainMenu, Slots, Settings, Prologue, Map (+ PauseMenu y
 │                   MissionListDialog), missions/*, Completed, NotFound, QuickMode
 ├─ components/      los del portafolio (Hero, Projects, About…) y game/ (MenuList, Dialog,
 │                   HintBar, MapPin, MissionCard, ProgressBar, ToastHost, Trophy…)
 ├─ hooks/  lib/  config/
 └─ styles/          tokens.css + game.css + un CSS por pantalla
+scripts/
+├─ city.mjs         npm run city: genera la ciudad dos veces y comprueba que sale idéntica
+├─ city/            generate.ts (trazado, manzanas, parcelas, edificios) y geometry.ts
+├─ city-preview.mjs npm run city:preview: fotos de la ciudad con map-preview.html
+└─ audit-palette.py medición de colores de las referencias (docs/paleta-mapa.md)
 ```
 
 ## Cómo editar el juego
@@ -71,15 +82,33 @@ src/
 - **Textos de misiones, proyectos, habilidades y contacto:** en `src/data/`. El juego y el Modo
   rápido los leen de ahí; no hay textos duplicados.
 - **Misiones principales** (`src/game/missions.ts`, `mainMissions`): posición de la chincheta en el
-  mapa (`pin`, en coordenadas del SVG de 1600×1000), nombre del lugar, icono y ruta.
+  mapa (`pin`, en coordenadas de mundo de 1600×1000; 1 unidad = 2 m), nombre del lugar, icono y ruta.
 - **Misiones secundarias:** se generan solas, una por proyecto de `src/data/projects.ts`. Su slug
   sale del título. Al añadir un proyecto, el total de objetivos y el % se recalculan.
 - **Coleccionables** (`src/game/collectibles.ts`): nombre, pista y `memory` (el recuerdo que se lee
-  al encontrarlo; hoy pendiente). El cubo del mapa se coloca con `MAP_CUBE` en `screens/MapScreen.tsx`.
+  al encontrarlo; hoy pendiente). El cubo del mapa se coloca con `MAP_CUBE` en `src/map/places.ts`.
 - **Progreso:** `src/game/progress.ts`. Total = 4 principales + proyectos + 6 coleccionables.
 - **Sonidos:** `src/audio/sfx.ts`. Cada efecto es una lista de notas (frecuencia, duración, forma de onda).
 - **Guardado:** si cambia la forma de los datos guardados, sube `STORE_VERSION` en
   `src/game/store.ts` y añade el paso en `migrate`.
+
+## La ciudad del mapa
+
+La ciudad es **generada y propia**: `scripts/city/generate.ts` la construye con un generador
+pseudoaleatorio con semilla (mulberry32) y escribe `src/map/data/` (`base`, `roads`, `buildings`,
+`trees` .geojson y `roads-graph.json`), que van en Git. No hay datos del mundo real ni red: el
+mapa no pide teselas, fuentes ni sprites.
+
+- **Regenerar:** `npm run city`. Genera dos veces y compara el SHA-256: la misma semilla da los
+  mismos bytes. `npm run city -- --check` solo comprueba que los archivos versionados coinciden.
+- **Otra ciudad:** `npm run city -- --seed=12345` (la semilla por defecto es `DEFAULT_SEED` en
+  `scripts/city/generate.ts`). Los barrios, la costa y las reservas de terreno junto a las
+  misiones son fijos; la semilla cambia parcelas, alturas, tipos de edificio, árboles y barcos.
+- **Después de regenerar o de cambiar colores del mapa:** `npm run city:preview` para rehacer las
+  miniaturas (vista previa de las ranuras, fondo de la pantalla de partidas y la imagen que se ve
+  mientras carga el mapa 3D).
+- **Probar a mano:** `/map-preview.html?x=800&y=500&zoom=15&pitch=30&bearing=0` en `npm run dev`
+  (solo desarrollo; no entra en el build). En `/mapa`, `?mapa=plano` fuerza el mapa de respaldo.
 
 ## Cómo ajustar los colores
 
@@ -89,7 +118,11 @@ Todo color está en **`src/styles/tokens.css`**; no hay colores sueltos en el re
   y logo (`--logo-*`).
 - **Interfaz del juego:** `--ui-*` (paneles, texto, selección, foco, éxito y peligro).
 - **Pantalla de ranuras:** `--save-*`.
-- **Mapa:** `--map-*` (tierra, manzanas, calles, parques, agua, mar).
+- **Mapa 3D:** el bloque "Mapa 3D (MapLibre)" de `--map-*` (agua, calles, autovía, parques, un
+  color por tipo de edificio, ruta y destino). `src/map/style.ts` los lee con `getComputedStyle`:
+  basta con cambiar el token. Las medidas de las referencias están en `docs/paleta-mapa.md`.
+- **HUD del mapa:** `--hud-*` (tooltip, barras, rombo de pendientes) y `--map-pin-*`.
+- **Mapa plano de respaldo:** los `--map-*` del bloque "Mapa y misiones" (tierra, manzanas, calles…).
 - **Misiones y chinchetas:** `--mission-*`, `--pin*` y `--trophy-*`.
 
 ## Animaciones y accesibilidad
@@ -98,6 +131,10 @@ Todo color está en **`src/styles/tokens.css`**; no hay colores sueltos en el re
 - Transiciones entre pantallas: `components/game/Screen.tsx` (fundido, iris o barrido).
 - **Reducir movimiento:** se respeta `prefers-reduced-motion` y el ajuste del juego (que añade
   `data-reduce-motion` a `<html>`). Con él no hay intro, transiciones, zoom animado ni parallax.
-- Todo se puede usar con teclado (flechas, Enter, Esc; en el mapa + / − / 0) y con el dedo. El mapa
-  tiene una alternativa en lista (botón "Lista de misiones").
+- Todo se puede usar con teclado y con el dedo. En el mapa: flechas o WASD para moverse, + / −
+  para el zoom, Tab recorre las misiones, Enter inicia, F fija el destino, R restablece, V cambia
+  a la vista 3D, Q / E cambian de pestaña y Esc abre la pausa. Hay alternativa en lista (botón
+  "Lista de misiones" y pestaña INFORME).
+- Sin WebGL (o con movimiento reducido en un equipo modesto) se usa el mapa plano, con las mismas
+  misiones, ruta y controles.
 - El audio solo arranca tras la primera interacción, y el botón de silencio está siempre visible.

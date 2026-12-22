@@ -378,7 +378,7 @@
 .map-card {
   position: absolute;
   z-index: 10;
-  transform: translate(var(--card-shift, 48px), -50%);
+  transform: translateX(var(--card-shift, 48px));
 }
 
 .mission-card__tag {
@@ -830,6 +830,17 @@
   color: var(--ui-success);
 }
 
+/* Hasta 1280 px el botón del Modo rápido queda solo con su icono (cabe en una fila con las pestañas) */
+@media (max-width: 1279px) {
+  .hud__quick span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
 /* ---------- Pantallas estrechas ---------- */
 @media (max-width: 640px) {
   /* La tarjeta pasa a hoja inferior */
@@ -858,14 +869,6 @@
   .hud-tab {
     flex: 1;
     padding: 0 0.4rem;
-  }
-
-  .hud__quick span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
   }
 
   .hud-stats {

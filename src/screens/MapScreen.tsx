@@ -334,7 +334,8 @@ function MapScreen() {
     const flip = cardAt.x > w * 0.55
     cardStyle = {
       left: `${cardAt.x}px`,
-      top: `${Math.min(Math.max(cardAt.y - 40, 130), h - 230)}px`,
+      // Borde superior de la tarjeta (~300 px de alto): bajo la barra de pestañas y sobre las indicaciones
+      top: `${Math.max(84, Math.min(cardAt.y - 110, h - 380))}px`,
       '--card-shift': flip ? 'calc(-100% - 48px)' : '48px',
     } as CSSProperties
   }
