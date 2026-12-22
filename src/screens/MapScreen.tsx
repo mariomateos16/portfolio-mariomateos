@@ -16,8 +16,8 @@ import { useUi } from '../game/ui'
 import { isCoarsePointer, useCurrentSave, useDocumentMeta, useEscape, useProgress, useTrackLocation } from '../hooks/useGameHooks'
 import { isMotionReduced } from '../hooks/useReducedMotion'
 import MapViewFlat from '../map/MapViewFlat'
-import { initialZoom, pxPerUnit } from '../map/camera'
-import { worldMeters, WORLD_H, WORLD_W } from '../map/projection'
+import MapViewPreview from '../map/MapViewPreview'
+import { worldMeters } from '../map/projection'
 import { findRoute } from '../map/routing'
 import { chooseMapEngine, type MapEngine } from '../map/support'
 import type { MapFilter, MapTarget, MapViewHandle, ScreenPoint } from '../map/types'
@@ -82,31 +82,8 @@ function PlayClock() {
   )
 }
 
-const CITY_PREVIEW = `${import.meta.env.BASE_URL}map/preview-city.webp`
-
-/**
- * Miniatura cenital de la ciudad (npm run city:preview) con el encuadre de la cámara inicial del
- * mapa 3D: se ve al instante mientras llega MapLibre y se retira cuando la ciudad está dibujada.
- */
-function MapPlaceholder({ player, onSettled }: { player: MapPoint; onSettled: () => void }) {
-  const w = window.innerWidth
-  const h = window.innerHeight
-  const s = pxPerUnit(initialZoom(w))
-  return (
-    <img
-      className="map-placeholder"
-      src={CITY_PREVIEW}
-      alt=""
-      width={1280}
-      height={800}
-      decoding="async"
-      fetchPriority="high"
-      onLoad={onSettled}
-      onError={onSettled}
-      style={{ width: WORLD_W * s, height: WORLD_H * s, left: w / 2 - player.x * s, top: h / 2 - player.y * s }}
-    />
-  )
-}
+/** La vista que no manda no coloca la tarjeta. */
+const ignoreScreen = () => {}
 
 function MapScreen() {
   const navigate = useNavigate()
@@ -114,7 +91,10 @@ function MapScreen() {
   const progress = useProgress()
   const isGuest = useGame((state) => state.playingAsGuest)
   const setPlayerAt = useGame((state) => state.setPlayerAt)
-  const viewRef = useRef<MapViewHandle>(null)
+  // Tres vistas con la misma interfaz: miniatura (mientras llega MapLibre), 3D y plano (respaldo).
+  const previewRef = useRef<MapViewHandle>(null)
+  const map3dRef = useRef<MapViewHandle>(null)
+  const flatRef = useRef<MapViewHandle>(null)
   const [choice] = useState(chooseMapEngine)
   const [engine, setEngine] = useState<MapEngine>(choice.engine)
   const [engineNote, setEngineNote] = useState(choice.note)
@@ -132,11 +112,33 @@ function MapScreen() {
   // así no compite con ella y la pantalla aparece completa antes.
   const [load3d, setLoad3d] = useState(false)
   const [shown3d, setShown3d] = useState(false)
+  const [previewGone, setPreviewGone] = useState(false)
   useEffect(() => {
     if (engine !== '3d') return
     const timer = window.setTimeout(() => setLoad3d(true), 2500)
     return () => window.clearTimeout(timer)
   }, [engine])
+  /** La vista que manda ahora (teclado, botones del HUD, vuelo al iniciar). */
+  const view = (): MapViewHandle | null => (engine === 'flat' ? flatRef.current : shown3d ? map3dRef.current : previewRef.current)
+
+  // Relevo miniatura → 3D: misma cámara, misma selección y el foco en la misma chincheta.
+  const handoverFocus = useRef<string | null>(null)
+  const onMap3dReady = () => {
+    const camera = previewRef.current?.getCamera?.()
+    if (camera) map3dRef.current?.setCamera?.(camera)
+    const active = document.activeElement
+    handoverFocus.current = active instanceof HTMLElement && active.closest('.city-preview') ? (active.closest<HTMLElement>('[data-pin-id]')?.dataset.pinId ?? null) : null
+    setShown3d(true)
+  }
+  useEffect(() => {
+    if (!shown3d) return
+    const id = handoverFocus.current
+    handoverFocus.current = null
+    if (id) document.querySelector<HTMLElement>(`.city-map3d [data-pin-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true })
+    // La miniatura se desvanece (0,4 s) y después se desmonta
+    const timer = window.setTimeout(() => setPreviewGone(true), 450)
+    return () => window.clearTimeout(timer)
+  }, [shown3d])
 
   useDocumentMeta('Mapa', 'Mapa de misiones del portafolio de Mario Mateos: sobre mí, habilidades, proyectos y contacto.')
   useTrackLocation('/mapa')
@@ -227,8 +229,9 @@ function MapScreen() {
     setSelectedId(target.id)
     // Al volver, el jugador reaparece junto a la última misión visitada.
     setPlayerAt({ x: target.pin.x, y: target.pin.y + 16 })
-    if (isMotionReduced() || !viewRef.current) navigate(target.route)
-    else viewRef.current.focus(target.pin, true, () => navigate(target.route))
+    const current = view()
+    if (isMotionReduced() || !current) navigate(target.route)
+    else current.focus(target.pin, true, () => navigate(target.route))
   }
 
   const select = (id: string) => {
@@ -236,7 +239,7 @@ function MapScreen() {
     setSelectedId(id)
     play('move')
     const target = targets.find((t) => t.id === id)
-    if (target) viewRef.current?.ensureVisible(target.pin)
+    if (target) view()?.ensureVisible(target.pin)
   }
 
   const toggleWaypoint = () => {
@@ -248,12 +251,13 @@ function MapScreen() {
   const reset = () => {
     play('back')
     setTilted(false)
-    viewRef.current?.reset()
+    view()?.reset()
   }
   const toggle3D = () => {
-    if (!viewRef.current || engine !== '3d') return
+    const current = view()
+    if (!current || engine !== '3d' || !shown3d) return
     play('open')
-    setTilted(viewRef.current.toggle3D())
+    setTilted(current.toggle3D())
   }
   const switchTab = (next: Tab) => {
     if (next === tab) return
@@ -310,13 +314,13 @@ function MapScreen() {
     const key = event.key.toLowerCase()
     if (moves[key]) {
       event.preventDefault()
-      viewRef.current?.panBy(...moves[key])
+      view()?.panBy(...moves[key])
     } else if (key === '+' || key === '=') {
       event.preventDefault()
-      viewRef.current?.zoomBy(1.6)
+      view()?.zoomBy(1.6)
     } else if (key === '-') {
       event.preventDefault()
-      viewRef.current?.zoomBy(1 / 1.6)
+      view()?.zoomBy(1 / 1.6)
     }
   }
 
@@ -361,7 +365,7 @@ function MapScreen() {
   const coarse = typeof window !== 'undefined' && isCoarsePointer()
   const hints: Hint[] = [
     { keys: 'R', label: 'Restablecer', onClick: reset },
-    ...(engine === '3d' ? [{ keys: 'V', label: tilted ? 'Vista 2D' : 'Vista 3D', onClick: toggle3D }] : []),
+    ...(engine === '3d' && shown3d ? [{ keys: 'V', label: tilted ? 'Vista 2D' : 'Vista 3D', onClick: toggle3D }] : []),
     ...(selected ? [{ keys: 'F', label: waypointId === selected.id ? 'Quitar destino' : 'Fijar destino', onClick: toggleWaypoint }] : []),
     ...(selected ? [{ keys: 'Enter', label: 'Iniciar', keyboardOnly: true }] : []),
     {
@@ -409,17 +413,33 @@ function MapScreen() {
       >
         {engine === '3d' ? (
           <>
-            {!shown3d && <MapPlaceholder player={player} onSettled={() => setLoad3d(true)} />}
             {load3d && (
               <MapBoundary onError={() => fallBack('chunk')}>
                 <Suspense fallback={null}>
-                  <MapView3D ref={viewRef} {...viewProps} onFail={fallBack} onReady={() => setShown3d(true)} />
+                  <MapView3D
+                    ref={map3dRef}
+                    {...viewProps}
+                    hidden={!shown3d}
+                    startCamera={() => previewRef.current?.getCamera?.() ?? null}
+                    onSelectedScreen={shown3d ? setCardAt : ignoreScreen}
+                    onFail={fallBack}
+                    onReady={onMap3dReady}
+                  />
                 </Suspense>
               </MapBoundary>
             )}
+            {!previewGone && (
+              <MapViewPreview
+                ref={previewRef}
+                {...viewProps}
+                leaving={shown3d}
+                onSelectedScreen={shown3d ? ignoreScreen : setCardAt}
+                onSettled={() => setLoad3d(true)}
+              />
+            )}
           </>
         ) : (
-          <MapViewFlat ref={viewRef} {...viewProps} />
+          <MapViewFlat ref={flatRef} {...viewProps} />
         )}
       </div>
 
@@ -580,10 +600,10 @@ function MapScreen() {
 
       {tab === 'map' && (
         <div className="map-zoom" data-no-pan>
-          <button type="button" className="g-icon-btn" aria-label="Acercar" onClick={() => viewRef.current?.zoomBy(1.6)}>
+          <button type="button" className="g-icon-btn" aria-label="Acercar" onClick={() => view()?.zoomBy(1.6)}>
             <GameIcon name="plus" />
           </button>
-          <button type="button" className="g-icon-btn" aria-label="Alejar" onClick={() => viewRef.current?.zoomBy(1 / 1.6)}>
+          <button type="button" className="g-icon-btn" aria-label="Alejar" onClick={() => view()?.zoomBy(1 / 1.6)}>
             <GameIcon name="minus" />
           </button>
         </div>

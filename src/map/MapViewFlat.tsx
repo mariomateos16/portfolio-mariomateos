@@ -92,6 +92,7 @@ function MapViewFlat({
           {targets.map((target) => (
             <MapPin
               key={target.id}
+              pinId={target.id}
               kind={target.kind}
               label={target.title}
               icon={target.icon}

@@ -30,11 +30,109 @@
   inset: 0;
 }
 
-/* Miniatura mientras carga el mapa 3D (mismo encuadre que la cámara inicial) */
-.map-placeholder {
+/* Mientras carga detrás de la miniatura: invisible; al aparecer, fundido cruzado */
+.map-stage .city-map3d {
+  transition: opacity 0.4s var(--ease-out);
+}
+
+.map-stage .city-map3d.is-hidden {
+  opacity: 0;
+}
+
+/* ---------- Miniatura con chinchetas (mapa provisional mientras llega MapLibre) ---------- */
+.city-preview {
+  position: absolute;
+  inset: 0;
+  z-index: 1; /* sobre el 3D mientras este carga */
+  overflow: hidden;
+  background: var(--map-deep);
+  user-select: none;
+  -webkit-user-select: none;
+  transition: opacity 0.4s var(--ease-out);
+}
+
+.city-preview.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.city-preview__img,
+.city-preview__svg {
   position: absolute;
   max-width: none;
+}
+
+.city-preview__img {
+  pointer-events: auto;
+}
+
+.city-preview__svg {
+  top: 0;
+  left: 0;
+  overflow: visible;
   pointer-events: none;
+}
+
+.city-preview > .city-pin,
+.city-preview > .city-player,
+.city-preview__cube,
+.city-preview__label {
+  position: absolute;
+}
+
+/* Desplazar y hacer zoom con el teclado: movimiento corto (sin él con movimiento reducido) */
+.city-preview.is-animated .city-preview__img,
+.city-preview.is-animated > .city-pin,
+.city-preview.is-animated > .city-player,
+.city-preview.is-animated .city-preview__cube,
+.city-preview.is-animated .city-preview__label {
+  transition-property: left, top, width, height;
+  transition-duration: 0.25s;
+  transition-timing-function: var(--ease-out);
+}
+
+.city-preview > .city-pin {
+  translate: -50% -100%;
+}
+
+.city-preview > .city-pin[data-selected] {
+  z-index: 2;
+}
+
+.city-preview > .city-player {
+  z-index: 3;
+}
+
+.city-preview > .city-player,
+.city-preview__cube,
+.city-preview__label {
+  translate: -50% -50%;
+}
+
+.city-preview__label {
+  pointer-events: none;
+}
+
+.city-preview__route {
+  fill: none;
+  stroke: var(--map-route);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.city-preview__route.is-straight {
+  stroke-dasharray: 10 9;
+}
+
+.city-preview__target circle {
+  fill: var(--map-target);
+  fill-opacity: 0.32;
+}
+
+.city-preview__target .is-core {
+  fill: var(--map-target-core);
+  fill-opacity: 0.8;
 }
 
 .city-map3d .maplibregl-canvas:focus {

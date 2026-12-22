@@ -58,4 +58,14 @@ export interface MapViewHandle {
   focus: (point: MapPoint, close?: boolean, onDone?: () => void) => void
   /** Si el punto no se ve, centra el mapa en él. */
   ensureVisible: (point: MapPoint) => void
+  /** Cámara cenital actual (miniatura): el 3D arranca con ella para no saltar. */
+  getCamera?: () => MapCamera
+  /** Coloca la cámara (3D: en planta, sin inclinación) para el relevo desde la miniatura. */
+  setCamera?: (camera: MapCamera) => void
+}
+
+/** Centro (unidades de mundo) y zoom de MapLibre. */
+export interface MapCamera {
+  center: MapPoint
+  zoom: number
 }

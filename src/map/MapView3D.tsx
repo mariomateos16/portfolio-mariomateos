@@ -17,7 +17,7 @@ import { headingOf } from './headingOf'
 import { MAP_CUBE, placeLabels } from './places'
 import { worldToLngLat, type LngLatTuple } from './projection'
 import type { Route } from './routing'
-import type { MapViewHandle, MapViewProps } from './types'
+import type { MapCamera, MapViewHandle, MapViewProps } from './types'
 
 const CLOSE_ZOOM = 17.3
 const TARGET_RADIUS = 38
@@ -95,7 +95,15 @@ function MapView3D({
   onSelectedScreen,
   onFail,
   onReady,
-}: MapViewProps & { ref?: Ref<MapViewHandle> }) {
+  hidden = false,
+  startCamera,
+}: MapViewProps & {
+  ref?: Ref<MapViewHandle>
+  /** Mientras carga detrás de la miniatura: invisible, sin foco ni clics y sin mover la tarjeta. */
+  hidden?: boolean
+  /** Cámara de la miniatura al arrancar (en planta): así el relevo no salta. */
+  startCamera?: () => MapCamera | null
+}) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MapLibreMap | null>(null)
   const markers = useRef(new Map<string, Marker>())
@@ -106,9 +114,9 @@ function MapView3D({
   const reduced = useReducedMotion()
   const reducedRef = useRef(reduced)
   // Últimas versiones de las funciones del padre, para no recrear el mapa al cambiar.
-  const latest = useRef({ onClear, onFail, onSelectedScreen, onReady })
+  const latest = useRef({ onClear, onFail, onSelectedScreen, onReady, startCamera })
   useEffect(() => {
-    latest.current = { onClear, onFail, onSelectedScreen, onReady }
+    latest.current = { onClear, onFail, onSelectedScreen, onReady, startCamera }
     reducedRef.current = reduced
   })
 
@@ -120,10 +128,13 @@ function MapView3D({
     const container = containerRef.current
     if (!container) return
     let map: MapLibreMap
+    const start = latest.current.startCamera?.() ?? null
     try {
       map = createCityMap(container, {
-        center: ll(startAt.current),
-        zoom: initialZoom(container.clientWidth || 1024),
+        center: ll(start?.center ?? startAt.current),
+        zoom: start?.zoom ?? initialZoom(container.clientWidth || 1024),
+        // Desde la miniatura se empieza en planta, como ella, y se inclina al aparecer
+        pitch: start ? 0 : DEFAULT_PITCH,
         keyboard: false,
         dragRotate: false,
         pitchWithRotate: false,
@@ -225,7 +236,7 @@ function MapView3D({
   const [sx, sy] = selected ? [selected.pin.x, selected.pin.y] : [NaN, NaN]
   useEffect(() => {
     const map = mapRef.current
-    if (!map || !ready) return
+    if (!map || !ready || hidden) return // oculto: la tarjeta la coloca la miniatura
     if (!selectedKey) {
       latest.current.onSelectedScreen(null)
       return
@@ -246,7 +257,20 @@ function MapView3D({
       map.off('move', update)
       map.off('resize', update)
     }
-  }, [ready, selectedKey, sx, sy])
+  }, [ready, hidden, selectedKey, sx, sy])
+
+  // ---------- Relevo desde la miniatura: al aparecer, de la planta a la inclinación normal ----------
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !ready || hidden || tilted.current || map.getPitch() > 1) return
+    if (reducedRef.current) {
+      map.jumpTo({ pitch: DEFAULT_PITCH })
+      return
+    }
+    // Primero el fundido (CSS, 0,4 s); después la inclinación, suave.
+    const timer = window.setTimeout(() => map.easeTo({ pitch: DEFAULT_PITCH, duration: 700 }), 420)
+    return () => window.clearTimeout(timer)
+  }, [ready, hidden])
 
   // ---------- Ruta (dibujo progresivo) ----------
   useEffect(() => {
@@ -359,6 +383,7 @@ function MapView3D({
           const margin = Math.min(120, w * 0.15)
           if (p.x < margin || p.y < margin + 60 || p.x > w - margin || p.y > h - margin) map.easeTo({ center: ll(point), duration: duration(450) })
         },
+        setCamera: (camera) => mapRef.current?.jumpTo({ center: ll(camera.center), zoom: camera.zoom, pitch: 0, bearing: 0 }),
       }
     },
     [player],
@@ -368,7 +393,7 @@ function MapView3D({
   const heading = headingOf(player, route, selected?.pin)
 
   return (
-    <div ref={containerRef} className="city-map3d">
+    <div ref={containerRef} className={`city-map3d${hidden ? ' is-hidden' : ''}`} inert={hidden}>
       {ready &&
         placeLabels.map((label) =>
           createPortal(
@@ -383,6 +408,7 @@ function MapView3D({
         targets.map((target) =>
           createPortal(
             <MapPin
+              pinId={target.id}
               kind={target.kind}
               label={target.title}
               icon={target.icon}

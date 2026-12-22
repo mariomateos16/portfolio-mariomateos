@@ -19,3 +19,25 @@ export function initialZoom(width: number) {
 
 /** Píxeles por unidad de mundo (1 u = 2 m) a un zoom dado. */
 export const pxPerUnit = (zoom: number) => (2 * 2 ** zoom) / METERS_PER_PX_Z0
+
+/**
+ * Lo más lejos que se puede ver (unidades de mundo): margen de mar alrededor de la ciudad, mayor
+ * en vertical (en un móvil en vertical se ve casi todo el alto del mundo y, sin margen, el mapa no
+ * podría subir la chincheta seleccionada por encima de la hoja de la tarjeta). Es el `maxBounds`
+ * del 3D y el límite de la miniatura.
+ */
+export const VIEW_LIMITS = { x0: -160, y0: -480, x1: 1760, y1: 1480 }
+
+/**
+ * Centro permitido para una vista de `width × height` px a ese zoom, como hace MapLibre con
+ * `maxBounds` en planta: el borde de la vista no pasa del límite y, si la vista es más grande que
+ * el límite en un eje, se centra en ese eje.
+ */
+export function clampCenter(center: { x: number; y: number }, zoom: number, width: number, height: number) {
+  const s = pxPerUnit(zoom)
+  const axis = (c: number, half: number, lo: number, hi: number) => (hi - lo <= 2 * half ? (lo + hi) / 2 : Math.min(hi - half, Math.max(lo + half, c)))
+  return {
+    x: axis(center.x, width / 2 / s, VIEW_LIMITS.x0, VIEW_LIMITS.x1),
+    y: axis(center.y, height / 2 / s, VIEW_LIMITS.y0, VIEW_LIMITS.y1),
+  }
+}

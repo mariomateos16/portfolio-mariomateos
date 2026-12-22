@@ -3,6 +3,8 @@ import GameIcon from './GameIcon'
 import type { GameIconName } from './gameIcons'
 
 interface MapPinProps {
+  /** Id de la misión: data-pin-id, para pasar el foco de la miniatura al mapa 3D. */
+  pinId: string
   kind: 'main' | 'side'
   label: string
   icon?: GameIconName
@@ -28,7 +30,7 @@ interface MapPinProps {
  * Ratón: pasar por encima selecciona y el clic inicia. Táctil: el primer toque selecciona y el
  * segundo inicia. Teclado: el foco selecciona y Enter inicia.
  */
-function MapPin({ kind, label, icon, letter, done, selected, distance, style, cardId, onSelect, onActivate, wasDrag }: MapPinProps) {
+function MapPin({ pinId, kind, label, icon, letter, done, selected, distance, style, cardId, onSelect, onActivate, wasDrag }: MapPinProps) {
   // ¿Estaba seleccionada al empezar el gesto? (el foco del toque la selecciona antes del clic)
   const selectedAtDown = useRef(false)
 
@@ -36,6 +38,7 @@ function MapPin({ kind, label, icon, letter, done, selected, distance, style, ca
     <button
       type="button"
       className={`city-pin city-pin--${kind}`}
+      data-pin-id={pinId}
       data-done={done || undefined}
       data-selected={selected || undefined}
       style={style}

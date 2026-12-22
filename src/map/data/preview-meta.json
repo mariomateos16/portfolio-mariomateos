@@ -1,0 +1,22 @@
+{
+  "image": {
+    "file": "preview-city.webp",
+    "width": 1280,
+    "height": 800
+  },
+  "camera": {
+    "center": {
+      "x": 800,
+      "y": 500
+    },
+    "zoom": 14.9343,
+    "pitch": 0,
+    "bearing": 0
+  },
+  "projection": {
+    "originX": 0.0001,
+    "originY": 0.0001,
+    "scaleX": 0.8,
+    "scaleY": 0.8
+  }
+}
