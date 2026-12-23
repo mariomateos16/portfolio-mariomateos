@@ -30,8 +30,9 @@ function BootScreen() {
   }, [])
 
   useDocumentMeta(
-    'Portafolio-juego',
+    'Portfolio | Mario Mateos Web',
     'Mario Mateos, desarrollador frontend: un portafolio que se juega. Menú, mapa y misiones con mis proyectos, habilidades y contacto.',
+    { exact: true },
   )
 
   useEffect(() => {

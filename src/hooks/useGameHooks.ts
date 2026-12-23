@@ -8,11 +8,12 @@ const setMeta = (selector: string, value: string) => document.querySelector(sele
  * Metadatos por pantalla: document.title, meta description, sus copias de Open Graph y Twitter y,
  * si el build puso canonical/og:url (dominio propio, vite/seo.ts), la URL de esta ruta.
  * `noindex`: pantallas que no deben salir en buscadores (la 404).
+ * `exact`: el título va tal cual, sin « | Mario Mateos» (la pantalla de inicio).
  */
-export function useDocumentMeta(title: string, description?: string, options: { noindex?: boolean } = {}) {
-  const { noindex = false } = options
+export function useDocumentMeta(title: string, description?: string, options: { noindex?: boolean; exact?: boolean } = {}) {
+  const { noindex = false, exact = false } = options
   useEffect(() => {
-    const full = `${title} | Mario Mateos`
+    const full = exact ? title : `${title} | Mario Mateos`
     document.title = full
     setMeta('meta[property="og:title"]', full)
     setMeta('meta[name="twitter:title"]', full)
@@ -33,7 +34,7 @@ export function useDocumentMeta(title: string, description?: string, options: { 
     robots.content = 'noindex'
     document.head.appendChild(robots)
     return () => robots.remove()
-  }, [title, description, noindex])
+  }, [title, description, noindex, exact])
 }
 
 /**

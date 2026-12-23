@@ -1,4 +1,4 @@
-# Portafolio-juego | Mario Mateos
+# Portfolio | Mario Mateos Web
 
 El portafolio de Mario Mateos convertido en un pequeño videojuego web. Tiene menú principal,
 partidas guardadas, un mapa de ciudad con misiones, progreso en % y final de "Juego completado".

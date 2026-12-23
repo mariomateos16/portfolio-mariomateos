@@ -19,7 +19,7 @@ for (const route of ROUTES) {
     await page.waitForLoadState('networkidle')
     await expect(page.locator('html')).toHaveAttribute('lang', 'es')
     await expect(page.locator('h1')).toHaveCount(1)
-    await expect(page).toHaveTitle(/\| Mario Mateos$/)
+    await expect(page).toHaveTitle(/\| Mario Mateos( Web)?$/)
     expect(problems, problems.join('\n')).toEqual([])
   })
 }
