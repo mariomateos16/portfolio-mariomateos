@@ -44,7 +44,8 @@
   font-weight: 800;
   line-height: 0.88;
   text-transform: uppercase;
-  background: var(--grad-sunset);
+  /* Como el titular «Contacto» del portafolio completo (.text-gradient) */
+  background: var(--grad-text);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -86,6 +87,11 @@
 
 .done__progress {
   width: min(100%, 30rem);
+}
+
+/* Solo en el final: el degradado del titular, en horizontal (el informe del mapa no cambia) */
+.done__progress .progress__fill {
+  background: var(--grad-text-h);
 }
 
 .done__cta {

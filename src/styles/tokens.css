@@ -56,6 +56,8 @@
   --grad-page: linear-gradient(189deg, var(--ink-700) 0.55%, var(--ink-800) 30%, var(--ink-850) 65%, var(--ink-900) 100%);
   --grad-card: linear-gradient(180deg, var(--ink-500) 0%, var(--ink-600) 30%, #252644 65%, var(--ink-700) 100%);
   --grad-text: linear-gradient(0deg, var(--sunset-peach) 10%, var(--sunset-pink) 100%);
+  /* El mismo degradado en horizontal (barra de progreso del final) */
+  --grad-text-h: linear-gradient(90deg, var(--sunset-pink) 0%, var(--sunset-peach) 90%);
   --grad-text-x: linear-gradient(90deg, var(--sunset-pink), var(--glow-1) 55%, var(--sunset-peach));
   --grad-pastel-x: linear-gradient(90deg, var(--pink), var(--peach), var(--pink));
   --grad-sunset: linear-gradient(180deg, var(--cobalt) 0%, var(--violet) 28%, var(--magenta) 52%, var(--hot-pink) 72%, var(--orange) 100%);

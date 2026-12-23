@@ -44,6 +44,12 @@ revisaron a ojo y pasaron a ser las nuevas referencias; las otras 69 siguieron d
 tolerancia. Las pruebas e2e (102/102), axe y el SEO pasaron igual; Lighthouse de la misión:
 99 en móvil y 100 en escritorio.
 
+## Final con el degradado de «Contacto» (a petición del usuario)
+
+El titular «Juego completado» / «100 % completado» y la barra de progreso del final usan el
+degradado del titular «Contacto» del portafolio completo. Se regeneraron las 6 capturas
+`completado` y `completado-100`; las otras 66 siguen dentro de la tolerancia.
+
 ## Portafolio original (portfolio-react)
 
 No se ha modificado. Sus 5 capturas, repetidas al final en modo estricto: **5/5 idénticas**.
