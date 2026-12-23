@@ -77,11 +77,6 @@ function MainMenu() {
           }}
         >
           <BrandLogo className="menu-panel__logo" />
-          <span className="menu-panel__name">
-            Mario
-            <br />
-            Mateos
-          </span>
         </button>
 
         <h1 className="ui-heading menu-panel__heading" data-stagger>
