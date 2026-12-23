@@ -25,3 +25,7 @@ dist-ssr
 
 # Capturas de la web de referencia (material de terceros, solo consulta local)
 docs/_capturas-referencia/
+
+# Pruebas (Playwright): artefactos e informes locales
+test-results/
+playwright-report/

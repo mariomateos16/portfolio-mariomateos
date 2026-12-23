@@ -14,7 +14,11 @@
     "postinstall": "patch-package",
     "city": "node scripts/city.mjs",
     "city:preview": "node scripts/city-preview.mjs",
-    "city:check": "node scripts/city-check.mjs"
+    "city:check": "node scripts/city-check.mjs",
+    "audit:seo": "node scripts/audit/seo.mjs",
+    "audit:perf": "node scripts/audit/lighthouse.mjs",
+    "test:e2e": "playwright test --project=escritorio --project=movil --project=cpu-lenta",
+    "test:visual": "playwright test --project=visual"
   },
   "dependencies": {
     "@fontsource-variable/big-shoulders-display": "^5.3.1",
@@ -30,10 +34,13 @@
     "zustand": "^5.1.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "axe-core": "^4.14.1",
+    "lighthouse": "^13.9.1",
     "oxlint": "^1.97.0",
     "patch-package": "^8.0.1",
     "playwright-core": "^1.66.1",

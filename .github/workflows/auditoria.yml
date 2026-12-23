@@ -1,0 +1,54 @@
+# Auditoría en cada pull request: build, lint, comprobación de la ciudad, pruebas de estabilidad,
+# SEO y presupuesto de Lighthouse. Falla si algo se sale de los umbrales (docs/auditoria/presupuesto.md).
+# Gratis: runner de GitHub y el Chrome que ya trae instalado (no se descargan navegadores).
+name: Auditoría
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auditoria-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  auditoria:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      CHROME_PATH: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build
+      - run: npm run lint
+      - run: npm run city:check
+
+      - name: Pruebas de estabilidad (Playwright)
+        run: npm run test:e2e
+
+      - name: SEO
+        run: npm run audit:seo
+
+      - name: Presupuesto de Lighthouse
+        run: npm run audit:perf -- --runs 3 --out test-results/lighthouse
+
+      - name: Informes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: auditoria
+          path: |
+            test-results/
+            docs/auditoria/seo.md
+          retention-days: 14

@@ -1,0 +1,13 @@
+{
+  "$comment": "Presupuesto de Lighthouse (medianas). Explicado en docs/auditoria/presupuesto.md.",
+  "default": {
+    "mobile": { "perf": 88, "a11y": 100, "seo": 100, "bp": 100, "lcpMs": 3500, "tbtMs": 300, "cls": 0.1 },
+    "desktop": { "perf": 97, "a11y": 100, "seo": 100, "bp": 100, "lcpMs": 1500, "tbtMs": 150, "cls": 0.1 }
+  },
+  "routes": {
+    "mapa": {
+      "mobile": { "perf": 74, "lcpMs": 3500, "tbtMs": 700 },
+      "desktop": { "perf": 96, "tbtMs": 250 }
+    }
+  }
+}
