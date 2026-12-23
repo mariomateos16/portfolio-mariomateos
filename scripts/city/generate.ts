@@ -234,6 +234,8 @@ const PARKS: ParkSpec[] = [
  * entonces), así que el resto de la ciudad (calles, edificios, puerto) sale idéntico byte a byte.
  */
 const PARK_SALT = 0x5eed9a4c
+/** Acera alrededor del césped (u): 3 m, algo más clara que la calzada. */
+const PARK_CURB = 1.5
 /** Radio de las esquinas redondeadas del parque (u). */
 const PARK_CORNER = 5
 
@@ -893,7 +895,12 @@ export function generateCity(seed = DEFAULT_SEED): { files: CityFiles; stats: Ci
 
   function drawPark(park: Park) {
     const r = parkRng
-    const outer: Polygon = [roundCorners(park.raw[0], PARK_CORNER)]
+    // Acera (todo el contorno de la manzana, redondeado) y, dentro, el césped
+    const curb: Polygon = [roundCorners(park.raw[0], PARK_CORNER)]
+    base.push(feature({ k: 'park-curb', id: park.spec.id }, [curb]))
+    const grassPieces = difference(curb, bufferLine(curb[0], PARK_CURB))
+    if (grassPieces.length === 0) return
+    const outer: Polygon = [grassPieces.reduce((a, b) => (polygonArea(a) >= polygonArea(b) ? a : b))[0]]
     base.push(feature({ k: 'park', id: park.spec.id }, [outer]))
     const box = bboxOf(outer[0])
     const c = ringCentroid(outer[0])

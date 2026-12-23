@@ -7,7 +7,7 @@ import type { ExpressionSpecification, LayerSpecification, StyleSpecification } 
 /** Tokens que usa el estilo (sin el prefijo --map-). */
 const TOKENS = [
   'deep', 'mid', 'shallow', 'foam', 'pond', 'street', 'street-edge', 'ground', 'cbd', 'commercial', 'industrial', 'plaza',
-  'highway', 'highway-edge', 'highway-mark', 'median', 'shadow', 'green', 'tree', 'path', 'sand', 'parking', 'stall',
+  'highway', 'highway-edge', 'highway-mark', 'median', 'shadow', 'green', 'tree', 'park-curb', 'hedge', 'path', 'sand', 'parking', 'stall',
   'pier', 'quay', 'pitch', 'track', 'mark',
   'b-house', 'b-block', 'b-corner', 'b-tower', 'b-podium', 'b-shop', 'b-industrial', 'b-industrial-2', 'b-industrial-3', 'b-landmark', 'b-roof', 'b-boat',
   'b-ship', 'b-crane', 'c-0', 'c-1', 'c-2', 'c-3', 'c-4',
@@ -216,7 +216,17 @@ export function buildCityStyle(sources: CitySources, c: MapColors, lite = false)
       fill('blocks-com', ['all', kind('block'), ['==', ['get', 'u'], 'com']], c.commercial),
       fill('blocks-ind', ['all', kind('block'), ['==', ['get', 'u'], 'ind']], c.industrial),
       fill('yard', kind('yard'), c.industrial, { outline: c['street-edge'] }),
+      // Parques: acera alrededor (algo más clara que la calzada), césped y, de cerca, un seto fino
+      fill('park-curb', kind('park-curb'), c['park-curb']),
       fill('parks', kind('park'), c.green),
+      {
+        id: 'park-hedge',
+        type: 'line',
+        source: 'base',
+        filter: kind('park'),
+        minzoom: lite ? LITE_FULL_ZOOM : 15,
+        paint: { 'line-color': c.hedge, 'line-width': metersMin(1, 0.6), 'line-opacity': 0.9 },
+      },
       fill('pond', kind('pond'), c.pond),
       fill('pitch', kind('track'), c.track),
       fill('pitch-grass', kind('pitch'), c.pitch),

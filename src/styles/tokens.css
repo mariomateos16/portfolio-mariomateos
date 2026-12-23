@@ -207,6 +207,9 @@
   --map-shadow: rgba(32, 40, 66, 0.28);
   --map-green: #78b59f;
   --map-tree: #4f9479;
+  /* Parques (docs/decisiones-parques.md): acera algo más clara que la calzada y seto fino */
+  --map-park-curb: #dcdfe6;
+  --map-hedge: #649f88;
   --map-path: #e8e2cf;
   --map-sand: #e6dcc0;
   --map-parking: #bec2ca;
