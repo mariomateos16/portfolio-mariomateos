@@ -210,6 +210,8 @@
   /* Parques (docs/decisiones-parques.md): acera algo más clara que la calzada y seto fino */
   --map-park-curb: #dcdfe6;
   --map-hedge: #649f88;
+  --map-lawn: #81bba6; /* segundo tono del césped (claros), muy cerca de --map-green */
+  --map-tree-2: #5d9c7c; /* segundo tono de copa, algo más cálido que --map-tree */
   --map-path: #e8e2cf;
   --map-sand: #e6dcc0;
   --map-parking: #bec2ca;

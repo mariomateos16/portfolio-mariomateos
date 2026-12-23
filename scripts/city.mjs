@@ -70,7 +70,8 @@ try {
       gzipTotal += gz
       console.log(`  ${name.padEnd(20)} ${(Buffer.byteLength(text) / 1024).toFixed(0).padStart(6)} KB · gzip ${(gz / 1024).toFixed(1)} KB`)
     }
-    console.log(`  Total gzip: ${(gzipTotal / 1024).toFixed(1)} KB${lite ? ' (presupuesto de la ligera: 80 KB)' : ''}`)
+    // Presupuesto de la ligera: 79 KB antes de los parques + 10 % (lo comprueba npm run city:check)
+    console.log(`  Total gzip: ${(gzipTotal / 1024).toFixed(1)} KB${lite ? ' (presupuesto de la ligera: 86,9 KB)' : ''}`)
   }
 } finally {
   await server.close()

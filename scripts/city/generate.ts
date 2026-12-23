@@ -16,6 +16,7 @@ import {
   type MultiPolygon,
   type Pair,
   type Polygon,
+  type Ring,
   type Rng,
   bboxOf,
   boxesOverlap,
@@ -34,6 +35,7 @@ import {
   multiBox,
   pointInMulti,
   pointInPolygon,
+  pointInRing,
   polygonArea,
   rect,
   ringCentroid,
@@ -900,31 +902,137 @@ export function generateCity(seed = DEFAULT_SEED): { files: CityFiles; stats: Ci
     base.push(feature({ k: 'park-curb', id: park.spec.id }, [curb]))
     const grassPieces = difference(curb, bufferLine(curb[0], PARK_CURB))
     if (grassPieces.length === 0) return
-    const outer: Polygon = [grassPieces.reduce((a, b) => (polygonArea(a) >= polygonArea(b) ? a : b))[0]]
-    base.push(feature({ k: 'park', id: park.spec.id }, [outer]))
-    const box = bboxOf(outer[0])
-    const c = ringCentroid(outer[0])
-    let pond: Pair[] | null = null
-    if (park.spec.pond) {
-      pond = ellipse(c[0] - 14, c[1] + 10, 16, 10, 24)
-      base.push(feature({ k: 'pond' }, [[pond]]))
+    const grass: Polygon = [grassPieces.reduce((a, b) => (polygonArea(a) >= polygonArea(b) ? a : b))[0]]
+    base.push(feature({ k: 'park', id: park.spec.id }, [grass]))
+    const ring = grass[0]
+    const area = polygonArea(grass)
+    const edgeDist = (p: Pair) => distToPolyline(p, ring)
+    const inside = (p: Pair, margin = 0) => pointInPolygon(p, grass) && edgeDist(p) >= margin
+    const box = bboxOf(ring)
+    const cube: Pair = [MAP_CUBE.x, MAP_CUBE.y]
+    const cubeHere = pointInPolygon(cube, grass)
+    // Puntos de muestra del interior (rejilla de 3 u): para colocar cosas sin depender de la forma
+    const samples: Pair[] = []
+    for (let x = box.x0 + 1.5; x < box.x1; x += 3) for (let y = box.y0 + 1.5; y < box.y1; y += 3) if (pointInPolygon([x, y], grass)) samples.push([x, y])
+    if (samples.length === 0) return
+    // Centro de masas (la media de los vértices se iría hacia las esquinas redondeadas, que tienen muchos)
+    const c: Pair = [samples.reduce((s, p) => s + p[0], 0) / samples.length, samples.reduce((s, p) => s + p[1], 0) / samples.length]
+
+    // Helipuerto: donde estaba si cabe entero; si no, en el sitio libre más cercano
+    let helipad: Pair | null = null
+    if (park.spec.helipad) {
+      const want = park.spec.helipad
+      helipad = inside(want, 13) ? want : bestOf(samples.filter((p) => inside(p, 13)), (p) => -dist(p, want))
     }
-    const helipad = park.spec.helipad ?? null
+    // Plazoleta donde se juntan los senderos: hacia el centro, lejos del borde y de lo demás
+    const hub = bestOf(samples, (p) => Math.min(edgeDist(p), 24) - 0.5 * dist(p, c) - (helipad && dist(p, helipad) < 26 ? 100 : 0) - (cubeHere && dist(p, cube) < 16 ? 100 : 0))
+    if (!hub) return
+
+    // Estanque de borde orgánico, apartado de la plazoleta
+    let pond: Ring | null = null
+    if (park.spec.pond) {
+      const rx = Math.max(9, Math.min(17, Math.sqrt(area) * 0.2))
+      const shape = organicRing([0, 0], rx, rx * r.range(0.55, 0.7), r.range(-0.5, 0.5), r)
+      const at = bestOf(
+        samples.filter((p) => dist(p, hub) > rx + 14 && shape.every(([x, y]) => inside([p[0] + x, p[1] + y], 5))),
+        (p) => Math.min(dist(p, hub), rx + 34) + edgeDist(p) * 0.3,
+      )
+      if (at) {
+        pond = shape.map(([x, y]) => [at[0] + x, at[1] + y] as Pair)
+        base.push(feature({ k: 'pond' }, [[pond]]))
+      }
+    }
     if (helipad) {
       base.push(feature({ k: 'helipad' }, [[ellipse(helipad[0], helipad[1], 10, 10, 28)]]))
       base.push(feature({ k: 'mark' }, union(rect(helipad[0] - 3, helipad[1], 1.4, 8, deg(-10)), rect(helipad[0] + 3, helipad[1], 1.4, 8, deg(-10)), rect(helipad[0], helipad[1], 6, 1.3, deg(-10)))))
     }
-    const inset = difference(outer, bufferLine(outer[0], 3.6))
-    const count = Math.floor(polygonArea(outer) / 85)
-    let planted = 0
-    for (let k = 0; k < count * 3 && planted < count; k++) {
+    const blocked = (p: Pair, pad: number) =>
+      (pond !== null && (pointInPolygon(p, [pond]) || distToPolyline(p, pond) < pad)) || (helipad !== null && dist(p, helipad) < 10 + pad)
+
+    // Entradas: donde desemboca una calle y en los lados largos que dan a una calle
+    const fromStreets: Pair[] = []
+    for (const l of graphLines) {
+      for (const end of [l[0], l[l.length - 1]]) {
+        if (!pointInPolygon(end, grass) && edgeDist(end) < PARK_CURB + STREET_HALF + 1.5) fromStreets.push(closestOnRing(end, ring))
+      }
+    }
+    const onSides: Pair[] = []
+    for (let i = 1; i < ring.length; i++) {
+      const a = ring[i - 1]
+      const b = ring[i]
+      if (dist(a, b) < 28) continue
+      const mid: Pair = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+      const n = inwardNormal(mid, ring, grass)
+      const out: Pair = [mid[0] - n[0] * (PARK_CURB + STREET_HALF), mid[1] - n[1] * (PARK_CURB + STREET_HALF)]
+      if (graphLines.some((l) => distToPolyline(out, l) < 3)) onSides.push(mid)
+    }
+    const perimeter = ring.reduce((sum, p, i) => (i === 0 ? 0 : sum + dist(ring[i - 1], p)), 0)
+    const wanted = Math.max(3, Math.min(5, Math.round(perimeter / 110)))
+    const entrances: Pair[] = []
+    for (const candidate of [...fromStreets, ...onSides]) {
+      if (entrances.length >= wanted) break
+      if (blocked(candidate, 8) || entrances.some((e) => dist(e, candidate) < 34)) continue
+      entrances.push(candidate)
+    }
+
+    // Senderos: de cada entrada (cruzando la acera) a la plazoleta, con una curva suave
+    const paths: Pair[][] = []
+    for (const e of entrances) {
+      const n = inwardNormal(e, ring, grass)
+      const start: Pair = [e[0] - n[0] * PARK_CURB, e[1] - n[1] * PARK_CURB]
+      const inner: Pair = [e[0] + n[0] * 7, e[1] + n[1] * 7]
+      const len = dist(inner, hub)
+      const side: Pair = len > 0 ? [-(hub[1] - inner[1]) / len, (hub[0] - inner[0]) / len] : [0, 0]
+      const bend = r.range(-0.16, 0.16)
+      for (const k of [bend, 0, -bend]) {
+        const mid: Pair = [(inner[0] + hub[0]) / 2 + side[0] * k * len, (inner[1] + hub[1]) / 2 + side[1] * k * len]
+        const path = catmullRom([start, inner, mid, hub], 8)
+        const ok = path.slice(9).every((q) => (inside(q, 1.8) || dist(q, hub) < 1) && !blocked(q, 3) && !(cubeHere && dist(q, cube) < 4))
+        if (ok) {
+          paths.push(path)
+          break
+        }
+      }
+    }
+    for (const path of paths) roads.push(line({ c: 'path' }, path))
+    if (paths.length >= 2) base.push(feature({ k: 'park-plaza' }, [[ellipse(hub[0], hub[1], 4.5, 4.5, 20)]]))
+
+    // Césped en dos tonos: manchas algo más claras (claros sin apenas árboles)
+    const lawnArea = difference(grass, bufferLine(ring, 2))
+    const clearings: Ring[] = []
+    const lawnCount = Math.min(5, 2 + Math.floor(area / 5000))
+    for (let k = 0; k < lawnCount; k++) {
+      const at = samples[Math.floor(r.next() * samples.length)]
+      const rx = r.range(10, 20)
+      const blob = organicRing(at, rx, rx * r.range(0.6, 0.9), r.range(0, Math.PI), r)
+      const lawn = intersection([blob], lawnArea)
+      if (lawn.length === 0) continue
+      clearings.push(blob)
+      base.push(feature({ k: 'lawn' }, lawn))
+    }
+
+    // Árboles: en bosquetes (más densos hacia su centro), con claros, dos tonos y sin rejilla visible.
+    // Siempre dentro del césped retraído TREE_INSET: la copa (≤ 3,3 u de radio) no toca la acera.
+    const TREE_INSET = 3.6
+    const groves = Math.max(3, Math.round(area / 1500))
+    const centers: { at: Pair; sigma: number; dark: boolean }[] = []
+    const roomy = samples.filter((p) => inside(p, 8) && !blocked(p, 6) && !clearings.some((b) => pointInRing(p, b)))
+    for (let k = 0; k < groves && roomy.length; k++) centers.push({ at: roomy[Math.floor(r.next() * roomy.length)], sigma: r.range(9, 15), dark: k % 2 === 1 })
+    const target = Math.floor(area / 80)
+    const placed: Pair[] = []
+    const tooClose = (p: Pair) => placed.some((q) => Math.abs(q[0] - p[0]) < 2.8 && Math.abs(q[1] - p[1]) < 2.8 && dist(p, q) < 2.8)
+    for (let k = 0; k < target * 25 && placed.length < target; k++) {
       const p: Pair = [r.range(box.x0, box.x1), r.range(box.y0, box.y1)]
-      if (!pointInMulti(p, inset)) continue
-      if (pond && pointInPolygon(p, [pond])) continue
-      if (helipad && dist(p, helipad) < 14) continue
-      if (dist(p, [MAP_CUBE.x, MAP_CUBE.y]) < 9) continue
-      trees.push(point({ t: 'tree', s: round1(r.range(0.8, 1.5)) }, p))
-      planted++
+      const pull = centers.reduce((best, g) => Math.max(best, Math.exp(-(dist(p, g.at) ** 2) / (2 * g.sigma ** 2))), 0)
+      const weight = (0.12 + 0.88 * pull) * (clearings.some((b) => pointInRing(p, b)) ? 0.2 : 1)
+      if (r.next() > weight) continue
+      if (!inside(p, TREE_INSET) || blocked(p, 3) || paths.some((l) => distToPolyline(p, l) < 3.4)) continue
+      if (dist(p, hub) < 8 || (cubeHere && dist(p, cube) < 9) || tooClose(p)) continue
+      const grove = centers.reduce((a, b) => (dist(p, a.at) <= dist(p, b.at) ? a : b), centers[0])
+      const props: Props = { t: 'tree', s: round1(Math.max(0.7, Math.min(1.5, 0.75 + 0.7 * pull + r.range(-0.1, 0.1)))) }
+      if (r.chance(grove?.dark ? 0.45 : 0.12)) props.v = 1
+      trees.push(point(props, p))
+      placed.push(p)
     }
   }
 
@@ -1025,6 +1133,73 @@ export function generateCity(seed = DEFAULT_SEED): { files: CityFiles; stats: Ci
 /* ================================================================== */
 /* Piezas                                                              */
 /* ================================================================== */
+
+/** El elemento de mayor puntuación (el primero, si empatan), o null si no hay ninguno. */
+function bestOf<T>(items: T[], score: (item: T) => number): T | null {
+  let best: T | null = null
+  let bestScore = -Infinity
+  for (const item of items) {
+    const s = score(item)
+    if (s > bestScore) {
+      bestScore = s
+      best = item
+    }
+  }
+  return best
+}
+
+/** Óvalo de borde irregular (estanques, manchas de césped): radio modulado por tres senos. */
+function organicRing(at: Pair, rx: number, ry: number, angle: number, rng: Rng, steps = 28): Ring {
+  const f1 = rng.range(0, Math.PI * 2)
+  const f2 = rng.range(0, Math.PI * 2)
+  const f3 = rng.range(0, Math.PI * 2)
+  const points: Pair[] = []
+  for (let i = 0; i < steps; i++) {
+    const t = (i / steps) * Math.PI * 2
+    const k = 1 + 0.12 * Math.sin(2 * t + f1) + 0.07 * Math.sin(3 * t + f2) + 0.035 * Math.sin(5 * t + f3)
+    points.push(rotate([at[0] + Math.cos(t) * rx * k, at[1] + Math.sin(t) * ry * k], angle, at))
+  }
+  return closeRing(points)
+}
+
+/** Punto del anillo más cercano a p. */
+function closestOnRing(p: Pair, ring: Ring): Pair {
+  let best: Pair = ring[0]
+  let bestD = Infinity
+  for (let i = 1; i < ring.length; i++) {
+    const [ax, ay] = ring[i - 1]
+    const [bx, by] = ring[i]
+    const dx = bx - ax
+    const dy = by - ay
+    const len2 = dx * dx + dy * dy
+    const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((p[0] - ax) * dx + (p[1] - ay) * dy) / len2))
+    const q: Pair = [ax + t * dx, ay + t * dy]
+    const d = dist(p, q)
+    if (d < bestD) {
+      bestD = d
+      best = q
+    }
+  }
+  return best
+}
+
+/** Normal hacia dentro del polígono en el punto del borde más cercano a p. */
+function inwardNormal(p: Pair, ring: Ring, poly: Polygon): Pair {
+  let seg = 1
+  let bestD = Infinity
+  for (let i = 1; i < ring.length; i++) {
+    const d = distToPolyline(p, [ring[i - 1], ring[i]])
+    if (d < bestD) {
+      bestD = d
+      seg = i
+    }
+  }
+  const [ax, ay] = ring[seg - 1]
+  const [bx, by] = ring[seg]
+  const len = Math.hypot(bx - ax, by - ay) || 1
+  const n: Pair = [-(by - ay) / len, (bx - ax) / len]
+  return pointInPolygon([p[0] + n[0] * 0.8, p[1] + n[1] * 0.8], poly) ? n : [-n[0], -n[1]]
+}
 
 /** Posiciones de las calles de una cuadrícula, con separación variable. */
 function gridLines(from: number, to: number, spacing: number, rng: Rng) {

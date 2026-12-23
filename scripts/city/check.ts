@@ -17,8 +17,8 @@ import { bboxOf, boxesOverlap, bufferLine, difference, dist, distToPolyline, int
 export const BUILDING_MARGIN = 4
 /** Ningún árbol a menos de esto del borde del parque (copa de ~4,4 u · s, s ≤ 1,5 → radio ≤ 3,3). */
 export const TREE_INSET = 2.5
-/** Un extremo de sendero cuenta como entrada si está a esto del borde… */
-const ENTRANCE_EDGE = 1.5
+/** Un extremo de sendero cuenta como entrada si está a esto del borde del césped (cruza la acera de 1,5 u)… */
+const ENTRANCE_EDGE = 2.5
 /** …y hay una calle a esta distancia (el eje de la calle de alrededor). */
 const ENTRANCE_STREET = 8
 /** Dos senderos se tocan si un extremo de uno está a esto del otro. */

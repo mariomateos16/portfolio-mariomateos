@@ -7,7 +7,7 @@ import type { ExpressionSpecification, LayerSpecification, StyleSpecification } 
 /** Tokens que usa el estilo (sin el prefijo --map-). */
 const TOKENS = [
   'deep', 'mid', 'shallow', 'foam', 'pond', 'street', 'street-edge', 'ground', 'cbd', 'commercial', 'industrial', 'plaza',
-  'highway', 'highway-edge', 'highway-mark', 'median', 'shadow', 'green', 'tree', 'park-curb', 'hedge', 'path', 'sand', 'parking', 'stall',
+  'highway', 'highway-edge', 'highway-mark', 'median', 'shadow', 'green', 'tree', 'tree-2', 'park-curb', 'hedge', 'lawn', 'path', 'sand', 'parking', 'stall',
   'pier', 'quay', 'pitch', 'track', 'mark',
   'b-house', 'b-block', 'b-corner', 'b-tower', 'b-podium', 'b-shop', 'b-industrial', 'b-industrial-2', 'b-industrial-3', 'b-landmark', 'b-roof', 'b-boat',
   'b-ship', 'b-crane', 'c-0', 'c-1', 'c-2', 'c-3', 'c-4',
@@ -87,6 +87,14 @@ export function buildCityStyle(sources: CitySources, c: MapColors, lite = false)
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: { 'line-color': color, 'line-width': width, ...extra },
     }) as LayerSpecification
+
+  const treePaint = (color: string) => ({
+    'circle-color': color,
+    'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 12, ['*', ['get', 's'], (4.4 * 4096) / 78271.5], 22, ['*', ['get', 's'], (4.4 * 4194304) / 78271.5]] as ExpressionSpecification,
+    'circle-stroke-color': c.green,
+    'circle-stroke-width': metersMin(0.8, 0.3),
+    'circle-pitch-alignment': 'map' as const,
+  })
 
   const buildingColor: ExpressionSpecification = [
     'match',
@@ -219,6 +227,8 @@ export function buildCityStyle(sources: CitySources, c: MapColors, lite = false)
       // Parques: acera alrededor (algo más clara que la calzada), césped y, de cerca, un seto fino
       fill('park-curb', kind('park-curb'), c['park-curb']),
       fill('parks', kind('park'), c.green),
+      fill('lawn', kind('lawn'), c.lawn),
+      fill('park-plaza', kind('park-plaza'), c.path),
       {
         id: 'park-hedge',
         type: 'line',
@@ -274,13 +284,18 @@ export function buildCityStyle(sources: CitySources, c: MapColors, lite = false)
             type: 'circle',
             source: 'trees',
             minzoom: 13.5,
-            paint: {
-              'circle-color': c.tree,
-              'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 12, ['*', ['get', 's'], (4.4 * 4096) / 78271.5], 22, ['*', ['get', 's'], (4.4 * 4194304) / 78271.5]],
-              'circle-stroke-color': c.green,
-              'circle-stroke-width': metersMin(0.8, 0.3),
-              'circle-pitch-alignment': 'map',
-            },
+            filter: ['!=', ['get', 'v'], 1],
+            paint: treePaint(c.tree),
+          },
+          {
+            // Segundo tono de copa (v = 1, en los parques): otra capa con color fijo, no un `match`,
+            // para no pedir otro programa de WebGL (color por dato)
+            id: 'trees-2',
+            type: 'circle',
+            source: 'trees',
+            minzoom: 13.5,
+            filter: ['==', ['get', 'v'], 1],
+            paint: treePaint(c['tree-2']),
           },
           ] as LayerSpecification[])
         : []),
