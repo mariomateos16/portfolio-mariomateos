@@ -295,7 +295,7 @@
 
 /* El icono seleccionado flota (la inclinación va en su contenedor, así no se pisan) */
 @media (prefers-reduced-motion: no-preference) {
-  .skill-slot[aria-selected='true'] .skill-slot__icon img {
+  :root:not([data-reduce-motion]) .skill-slot[aria-selected='true'] .skill-slot__icon img {
     animation: skill-float 2.6s var(--ease-in-out) infinite;
   }
 }

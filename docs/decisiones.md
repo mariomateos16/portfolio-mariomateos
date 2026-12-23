@@ -289,3 +289,49 @@ Etiqueta `pre-habilidades` = estado anterior (`2ece356`, en `feat/mapa-3d`).
 | --- | --- | --- | --- | --- | --- | --- |
 | Móvil | 91 (90/91/91) | 100 | 2,60 s | 3,00 s | 6 ms | 0,007 |
 | Escritorio | 100 (99/100/100) | 100 | 0,56 s | 0,73 s | 0 ms | 0 |
+
+**Resultado** (misma máquina, base y rama una tras otra, 5 pasadas, mediana):
+
+| | Rendimiento | Accesibilidad | FCP | LCP | TBT | CLS |
+| --- | --- | --- | --- | --- | --- | --- |
+| Móvil, base | 90 (90 ×5) | 100 | 2,59 s | 3,06 s | 30 ms | 0,007 |
+| Móvil, rama | 90 (90 ×5) | 100 | 2,67 s | 3,06 s | 56 ms | 0,012 |
+| Escritorio, base | 100 | 100 | 0,57 s | 0,73 s | 0 ms | 0 |
+| Escritorio, rama | 100 | 100 | 0,61 s | 0,72 s | 0 ms | 0,015 |
+
+(La primera línea base salió en 91; repetida el mismo día que la rama dio 90 y 91: es el ruido
+de la máquina en el límite entre ambas cifras.)
+
+49. **Datos.** Skill gana category (obligatoria), color y description (opcionales). Los
+    colores son los de marca de cada tecnología; las descripciones quedan vacías hasta que el
+    usuario las escriba (docs/pendientes.md), y la ficha no muestra el bloque si no hay texto.
+    «Usada en» se calcula con las etiquetas de los proyectos (project.tags), sin lista aparte:
+    si una etiqueta cambia, la ficha cambia sola. Sin niveles, años ni porcentajes.
+50. **Rejilla como listbox** con foco itinerante (un solo 	abIndex=0): Tab entra y sale de
+    la rejilla de una vez; flechas en 2D con las columnas reales (getComputedStyle), Inicio y
+    Fin. Las pestañas siguen el patrón 	ablist (flechas entre pestañas) y Q/E igual que en el
+    mapa (escucha global que ignora campos, diálogos y modificadores). Esc no se toca.
+51. **Seleccionar al pasar el ratón**, con pointermove y no pointerenter: si se filtra con
+    el ratón quieto encima, no se selecciona lo que quede debajo. En táctil se selecciona al
+    tocar. Si la seleccionada no está en la pestaña nueva, pasa a la primera visible.
+52. **«Inspeccionadas X/12»**: estado local de la visita (no va al guardado). Empieza en 1
+    porque la primera ya se ve en la ficha.
+53. **Entrada en CSS, no en GSAP.** La primera versión (GSAP romTo + clearProps) dejaba
+    Lighthouse móvil en 89: sus fotogramas ocupaban el hilo principal durante la carga (FCP
+    +200 ms). Retrasarla un fotograma, dos o hasta document.fonts.ready no lo arregló. Con
+    animaciones CSS de opacity, scale, 	ranslate y ilter (van en el compositor),
+    activas solo mientras el panel lleva data-entering, volvió a 90. Se usan scale y
+    	ranslate (propiedades sueltas de transformación) para sumarse al 	ransform del hueco
+    seleccionado sin pisarlo. El retardo de cada hueco sale de --i.
+54. **FLIP con gsap/Flip, descargado aparte** cuando el navegador queda libre tras montar
+    (equestIdleCallback, 2 s como mucho). Dentro del trozo de la misión lo subía de 1,2 a
+    32 KB. Si se filtra antes de que llegue, el cambio es instantáneo, como con movimiento
+    reducido. En escritorio la rejilla guarda el alto de tres filas para que la ficha no salte.
+55. **Movimiento reducido** (sistema o ajuste del juego): sin entrada, sin FLIP, sin fundido de
+    ficha, sin flotación y sin inclinación. Las reglas CSS van dentro de
+    prefers-reduced-motion: no-preference y :root:not([data-reduce-motion]).
+56. **Sonido**: «mover» al cambiar de selección (como mucho uno cada 90 ms al recorrer) y al
+    cambiar de pestaña; «elegir» al hacer clic o pulsar Intro. El silencio lo respeta play().
+57. **El coleccionable** va en una esquina fija de la ficha (arriba a la derecha), visible con
+    cualquier pestaña y sin tapar «Usada en». El modo rápido (/rapido) usa su propio
+    componente y no cambia.

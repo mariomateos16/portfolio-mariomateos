@@ -85,6 +85,10 @@ scripts/
 
 - **Textos de misiones, proyectos, habilidades y contacto:** en `src/data/`. El juego y el Modo
   rápido los leen de ahí; no hay textos duplicados.
+- **Habilidades** (`src/data/skills.ts`): cada una lleva `category` (las pestañas salen de
+  `skillCategories`), y opcionalmente `color` (resplandor en el inventario) y `description` (texto
+  de la ficha; sin él, la ficha no lo muestra). «Usada en» se calcula sola: son los proyectos cuyas
+  `tags` incluyen el nombre de la habilidad, así que deben escribirse igual (sin distinguir mayúsculas).
 - **Misiones principales** (`src/game/missions.ts`, `mainMissions`): posición de la chincheta en el
   mapa (`pin`, en coordenadas de mundo de 1600×1000; 1 unidad = 2 m), nombre del lugar, icono y ruta.
 - **Misiones secundarias:** se generan solas, una por proyecto de `src/data/projects.ts`. Su slug
