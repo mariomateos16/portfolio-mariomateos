@@ -57,3 +57,58 @@ borde):
   Sale con código 1 si algo falla.
 - `node scripts/park-shots.mjs <carpeta>` fotografía los tres parques en tres zooms (general, medio y
   cercano inclinado) y en las dos calidades. La página de vistas previas acepta `?q=lite`.
+
+## 4. Fases
+
+| Fase | Commit | Qué cambia |
+|---|---|---|
+| 0 | `1ba10f0` | Diagnóstico, `city:check`, `park-shots.mjs`, capturas «antes». |
+| 1 | `5edde70` | El parque pasa a ser una o varias **celdas de la cuadrícula** de su barrio (`selectPark`): las calles lo rodean, no lo cruzan, y no quedan restos de manzana pegados. Esquinas redondeadas (`roundCorners`). |
+| 2 | `20fb184` | Bordillo claro (`park-curb`) y seto (`park-hedge`, desde zoom 15). Los edificios que dan al parque bajan de altura (×0,72, torres ≤ 46). |
+| 3 | `5b9bf3e` | Interior natural: plaza central, 3–5 entradas desde las calles, senderos curvos, claros de césped de otro tono, arboledas con dos tonos y margen de 3,6 u, estanque orgánico. |
+| 4 | `fb7332e` | Etiqueta «Parque Caché» recentrada en el parque; `city:check` comprueba que cada etiqueta cae dentro de su parque. |
+| 5 | este | Vista previa regenerada, capturas «después», Lighthouse y documentación. |
+
+Nota: la bajada de altura de los edificios «frente al parque» se implementó en el commit de la
+fase 1 (es parte de `buildBlock`), aunque el mensaje de la fase 2 la menciona.
+
+## 5. Decisiones por defecto
+
+- **El resto de la ciudad no cambia.** La secuencia del RNG principal se consume exactamente igual
+  que antes: las manzanas y los árboles de los parques antiguos se «reproducen» contra una salida
+  de descarte (`scratchOut`). Todo lo nuevo de los parques y de sus manzanas vecinas usa un RNG
+  aparte (`parkRng`, semilla `seed ^ 0x5eed9a4c`). Por eso el diff con `pre-parques` se queda en
+  los alrededores de los tres parques.
+- **Parque central = una manzana.** Su vecino oeste solo está dentro del barrio al 33 % y el paso
+  entre ambos no llega al 60 % de suelo, así que unirlos dejaba una forma rota. Queda una manzana
+  entera (17 894 m², antes 48 241 m² de rectángulo recortado), con estanque.
+- **Parque del suroeste: solo el lado norte de la diagonal.** La avenida diagonal ya no lo parte;
+  el parque es el bloque que contiene el coleccionable (cubo), que sigue en las mismas coordenadas
+  y es alcanzable.
+- **Parque Caché** conserva el helipuerto en su sitio (cabe con 13 u de margen).
+- **Calidad ligera sin árboles**, como ya era antes (decisión existente del modo ligero). Bordillo,
+  seto (desde `LITE_FULL_ZOOM`), claros, senderos y plaza sí se dibujan. Las reglas geométricas se
+  comprueban igual en las dos calidades. La calidad se lee al abrir el mapa, así que cambiarla no
+  provoca parpadeos.
+- **Extremos de sendero**: un sendero cuenta como conectado si acaba a ≤ 2,5 u del borde del parque
+  (cruza el bordillo de 1,5 u) y a ≤ 8 u de una calle.
+- **Etiquetas**: deben caer dentro del parque, a ≤ 25 u de su centroide y a ≥ 20 u del borde. Solo
+  hubo que mover «Parque Caché» (de 1470,205 a 1467,180).
+- **Colores nuevos** solo en `tokens.css`: `--map-park-curb`, `--map-hedge`, `--map-lawn`,
+  `--map-tree-2`. Capas de color fijo para no añadir programas de MapLibre.
+
+## 6. Comprobaciones de no regresión
+
+- **Rutas**: misma `findRoute` del juego desde el punto de inicio a cada misión, antes y después.
+  Todas siguen yendo por calle. Longitudes idénticas salvo contacto (1316 → 1309 m) y cubo
+  (1904 → 1903 m), por el cambio de calles junto a los parques.
+- **Pines, coordenadas del mundo, HUD, guardado, modo rápido, sonidos y coleccionables**: sin
+  cambios en el código. El cubo y el helipuerto siguen en sus coordenadas.
+- **Peso**: ciudad ligera 80,1 KB gzip (+1,5 %; máximo 86,9). Árboles 703 (antes 863).
+- **Lighthouse**: ver `docs/comparativa-parques.md`. Sin regresión medible.
+
+## 7. Pendiente
+
+- Las referencias visuales 08–10 del encargo no estaban en el repositorio; si existen, conviene
+  revisar las capturas «después» contra ellas.
+- La rama no está fusionada: decide el usuario. `feat/habilidades` no incluye este trabajo.
