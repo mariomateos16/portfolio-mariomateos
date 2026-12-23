@@ -19,6 +19,7 @@ import MapViewPreview from '../map/MapViewPreview'
 import { worldMeters } from '../map/projection'
 import { findRoute } from '../map/routing'
 import { chooseMapEngine, type MapEngine } from '../map/support'
+import type { ZoomLimits } from '../map/camera'
 import type { MapFilter, MapTarget, MapViewHandle, ScreenPoint } from '../map/types'
 import MissionListDialog from './map/MissionListDialog'
 import PauseMenu from './map/PauseMenu'
@@ -113,6 +114,12 @@ function MapScreen() {
   const [waypointId, setWaypointId] = useState<string | null>(null)
   const [tilted, setTilted] = useState(false)
   const [cardAt, setCardAt] = useState<ScreenPoint | null>(null)
+  // Topes del zoom: + o − se ven desactivados cuando ya no se puede acercar o alejar más
+  const [zoomLimits, setZoomLimits] = useState<ZoomLimits>({ canIn: true, canOut: true })
+  const onZoomLimits = useCallback((next: ZoomLimits) => {
+    // El 3D avisa en cada fotograma del zoom: solo se repinta si cambia algo
+    setZoomLimits((prev) => (prev.canIn === next.canIn && prev.canOut === next.canOut ? prev : next))
+  }, [])
   const [paused, setPaused] = useState(false)
   const [listOpen, setListOpen] = useState(false)
   const [leaving, setLeaving] = useState(false)
@@ -443,6 +450,7 @@ function MapScreen() {
                     hidden={!shown3d}
                     startCamera={() => previewRef.current?.getCamera?.() ?? null}
                     onSelectedScreen={shown3d ? setCardAt : ignoreScreen}
+                    onZoomLimits={shown3d ? onZoomLimits : ignoreScreen}
                     onFail={fallBack}
                     onReady={onMap3dReady}
                   />
@@ -455,12 +463,13 @@ function MapScreen() {
                 {...viewProps}
                 leaving={shown3d}
                 onSelectedScreen={shown3d ? ignoreScreen : setCardAt}
+                onZoomLimits={shown3d ? ignoreScreen : onZoomLimits}
                 onSettled={requestLoad3d}
               />
             )}
           </>
         ) : (
-          <MapViewFlat ref={flatRef} {...viewProps} />
+          <MapViewFlat ref={flatRef} {...viewProps} onZoomLimits={onZoomLimits} />
         )}
       </div>
 
@@ -617,10 +626,23 @@ function MapScreen() {
 
       {tab === 'map' && (
         <div className="map-zoom" data-no-pan>
-          <button type="button" className="g-icon-btn" aria-label="Acercar" onClick={() => view()?.zoomBy(1.6)}>
+          {/* aria-disabled (no disabled): el botón conserva el foco y el lector dice «no disponible» */}
+          <button
+            type="button"
+            className="g-icon-btn"
+            aria-label="Acercar"
+            aria-disabled={!zoomLimits.canIn}
+            onClick={() => zoomLimits.canIn && view()?.zoomBy(1.6)}
+          >
             <GameIcon name="plus" />
           </button>
-          <button type="button" className="g-icon-btn" aria-label="Alejar" onClick={() => view()?.zoomBy(1 / 1.6)}>
+          <button
+            type="button"
+            className="g-icon-btn"
+            aria-label="Alejar"
+            aria-disabled={!zoomLimits.canOut}
+            onClick={() => zoomLimits.canOut && view()?.zoomBy(1 / 1.6)}
+          >
             <GameIcon name="minus" />
           </button>
         </div>

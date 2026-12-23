@@ -11,14 +11,12 @@ import MapPin from '../components/game/MapPin'
 import PlayerMarker from '../components/game/PlayerMarker'
 import type { MapPoint } from '../game/missions'
 import { useReducedMotion } from '../hooks/useReducedMotion'
-import { clampCenter, initialZoom, pxPerUnit } from './camera'
+import { MAX_ZOOM, clampCenter, initialZoom, minViewZoom, pxPerUnit, zoomLimits } from './camera'
 import { headingOf } from './headingOf'
 import { MAP_CUBE, placeLabels } from './places'
 import { PREVIEW_META, PREVIEW_SRC, previewImageRect, worldToPreviewPixel, type Box } from './preview'
 import type { MapCamera, MapViewHandle, MapViewProps } from './types'
 
-const MIN_ZOOM = 13.4
-const MAX_ZOOM = 19.4
 const CLOSE_ZOOM = 17.3
 const TARGET_RADIUS = 38
 const TARGET_CORE = 11
@@ -31,7 +29,8 @@ interface PreviewProps extends MapViewProps {
   onSettled: () => void
 }
 
-const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z))
+/** Como el 3D: no se aleja más de lo que deja ver el límite de la ciudad. */
+const clampZoom = (z: number, box: Box) => Math.min(MAX_ZOOM, Math.max(minViewZoom(box.width, box.height), z))
 
 function MapViewPreview({
   ref,
@@ -47,6 +46,7 @@ function MapViewPreview({
   onClear,
   onPlayer,
   onSelectedScreen,
+  onZoomLimits,
   leaving,
   onSettled,
 }: PreviewProps) {
@@ -92,12 +92,22 @@ function MapViewPreview({
     latest.current(Number.isNaN(sx) ? null : { x: sx, y: sy })
   }, [sx, sy, leaving])
 
+  // Topes del zoom para los botones + y −; solo mientras esta vista manda
+  const { canIn, canOut } = zoomLimits(camera.zoom, minViewZoom(box.width, box.height), MAX_ZOOM)
+  const latestLimits = useRef(onZoomLimits)
+  useEffect(() => {
+    latestLimits.current = onZoomLimits
+  })
+  useEffect(() => {
+    if (!leaving) latestLimits.current?.({ canIn, canOut })
+  }, [canIn, canOut, leaving])
+
   useImperativeHandle(
     ref,
     (): MapViewHandle => {
       // Mismos límites que el maxBounds del 3D
       const move = (next: MapCamera) => {
-        const zoom = clampZoom(next.zoom)
+        const zoom = clampZoom(next.zoom, box)
         setCamera({ center: clampCenter(next.center, zoom, box.width, box.height), zoom })
       }
       return {

@@ -28,6 +28,33 @@ export const pxPerUnit = (zoom: number) => (2 * 2 ** zoom) / METERS_PER_PX_Z0
  */
 export const VIEW_LIMITS = { x0: -160, y0: -480, x1: 1760, y1: 1480 }
 
+/** Zoom mínimo y máximo del mapa (los mismos en el 3D y en la miniatura). */
+export const MIN_ZOOM = 13.4
+export const MAX_ZOOM = 19.4
+
+/**
+ * Zoom más alejado que de verdad se alcanza en una vista de `width × height` px: el de MIN_ZOOM o,
+ * si a ese zoom la vista es más grande que el límite, el que lo llena (MapLibre acerca hasta que
+ * `maxBounds` cubre la vista en los dos ejes).
+ */
+export function minViewZoom(width: number, height: number) {
+  const fit = (px: number, units: number) => Math.log2((px * METERS_PER_PX_Z0) / (units * 2))
+  return Math.max(MIN_ZOOM, fit(width, VIEW_LIMITS.x1 - VIEW_LIMITS.x0), fit(height, VIEW_LIMITS.y1 - VIEW_LIMITS.y0))
+}
+
+/** Margen para dar por alcanzado un límite (las animaciones no siempre lo clavan). */
+const LIMIT_EPS = 0.02
+
+/** Si aún se puede acercar o alejar a ese zoom. */
+export function zoomLimits(zoom: number, min: number, max: number): ZoomLimits {
+  return { canIn: zoom < max - LIMIT_EPS, canOut: zoom > min + LIMIT_EPS }
+}
+
+export interface ZoomLimits {
+  canIn: boolean
+  canOut: boolean
+}
+
 /**
  * Centro permitido para una vista de `width × height` px a ese zoom, como hace MapLibre con
  * `maxBounds` en planta: el borde de la vista no pasa del límite y, si la vista es más grande que

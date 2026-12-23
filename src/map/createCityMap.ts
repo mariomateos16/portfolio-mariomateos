@@ -14,7 +14,7 @@ import liteHighwayUrl from './data/lite/highway.json?url'
 import liteBaseUrl from './data/lite/base.json?url'
 import liteBuildingsUrl from './data/lite/buildings.json?url'
 import liteRoadsUrl from './data/lite/roads.json?url'
-import { VIEW_LIMITS } from './camera'
+import { MAX_ZOOM, MIN_ZOOM, VIEW_LIMITS } from './camera'
 import type { ResolvedQuality } from './quality'
 import { WORLD_H, WORLD_W, worldBounds, worldToLngLat } from './projection'
 import { buildCityStyle, readMapColors } from './style'
@@ -52,8 +52,8 @@ export function createCityMap(container: HTMLElement, options: CreateCityMapOpti
     zoom: 15,
     pitch: DEFAULT_PITCH,
     bearing: 0,
-    minZoom: 13.4,
-    maxZoom: 19.4,
+    minZoom: MIN_ZOOM,
+    maxZoom: MAX_ZOOM,
     maxPitch: touch ? 55 : 65,
     maxBounds: CITY_BOUNDS,
     attributionControl: false,

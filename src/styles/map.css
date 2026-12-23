@@ -838,6 +838,25 @@
   gap: 0.35rem;
 }
 
+/* Tope del zoom: el botón se apaga (sin hover) para que se vea que no acerca o aleja más */
+.map-zoom .g-icon-btn {
+  transition:
+    background-color var(--dur-fast) var(--ease-in-out),
+    color var(--dur-fast) var(--ease-in-out),
+    opacity var(--dur-fast) var(--ease-in-out);
+}
+
+.map-zoom .g-icon-btn[aria-disabled='true'] {
+  opacity: 0.38;
+  cursor: not-allowed;
+  backdrop-filter: none;
+}
+
+.map-zoom .g-icon-btn[aria-disabled='true']:hover {
+  background: var(--ui-panel-glass);
+  color: var(--ui-text);
+}
+
 .map-hints .hint {
   padding: 0.2rem 0.5rem;
   background: var(--hud-bar);
