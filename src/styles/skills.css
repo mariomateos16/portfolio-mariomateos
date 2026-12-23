@@ -5,6 +5,24 @@
   overflow: hidden;
 }
 
+.skills-panel__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+/* Chip cosmético: inspeccionadas en esta visita */
+.skills-chip {
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--ui-line-strong);
+  font-size: var(--fs-ui-xs);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+
 /* ---------- Pestañas de categoría ---------- */
 .skills-tabs {
   display: flex;
@@ -45,6 +63,7 @@
 .skills-tab {
   position: relative;
   flex: none;
+  min-width: var(--tap);
   min-height: var(--tap);
   padding: 0 clamp(0.7rem, 1.5vw, 1.1rem);
   color: var(--ui-muted);
