@@ -60,7 +60,7 @@ export const projects: Project[] = [
   },
   {
     title: 'App Móvil Fubtolistas',
-    image: img(appFutbolistas800, appFutbolistas1600, 1600, 774),
+    image: img(appFutbolistas800, appFutbolistas1600, 1600, 1000),
     description:
       'Un aplicación web móvil hecha con Ionic Angular el cuál puedes ver las estadísticas completas de algunos jugadores de La Liga Española que están almacenados en una base de datos que es Firebase, con la posibilidad de modificar algún registro para tener al jugador totalmente actualizado.',
     tags: ['Ionic', 'Angular', 'Firebase'],
