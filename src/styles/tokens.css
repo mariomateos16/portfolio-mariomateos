@@ -24,6 +24,7 @@
   --text-on-light: #0f0c1a;
   --line: rgba(255, 255, 255, 0.12);
   --line-strong: rgba(255, 255, 255, 0.24);
+  --scrim: rgba(7, 8, 15, 0.78); /* fondo tras un diálogo (propio) */
 
   /* ---------- Pasteles de atardecer (medidos) ---------- */
   --cream: #fff9cb; /* titulares condensados */

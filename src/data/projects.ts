@@ -8,6 +8,15 @@ import webPokemon800 from '../assets/img/opt/webpokemon-800.webp'
 import webPokemon1600 from '../assets/img/opt/webpokemon-1600.webp'
 import webSeo800 from '../assets/img/opt/webseo-800.webp'
 import webSeo1600 from '../assets/img/opt/webseo-1600.webp'
+import ubriAlumnos800 from '../assets/img/opt/ubrigest-alumnos-800.webp'
+import ubriAlumnos1600 from '../assets/img/opt/ubrigest-alumnos-1600.webp'
+import ubriInicio800 from '../assets/img/opt/ubrigest-inicio-800.webp'
+import ubriInicio1600 from '../assets/img/opt/ubrigest-inicio-1600.webp'
+import ubriPagos800 from '../assets/img/opt/ubrigest-pagos-800.webp'
+import ubriPagos1600 from '../assets/img/opt/ubrigest-pagos-1600.webp'
+import ubriPendientes800 from '../assets/img/opt/ubrigest-pendientes-800.webp'
+import ubriPendientes1600 from '../assets/img/opt/ubrigest-pendientes-1600.webp'
+import ubriVideo from '../assets/video/ubrigest.webm'
 import type { Project, ResponsiveImage } from './types'
 
 const img = (small: string, large: string, width: number, height: number): ResponsiveImage => ({
@@ -23,6 +32,32 @@ const img = (small: string, large: string, width: number, height: number): Respo
  * repositorio en GitHub (sin SCSS/Less, que vienen de una librería incluida en el repo).
  */
 export const projects: Project[] = [
+  {
+    // Aplicación privada (gimnasios reales, con usuario y contraseña): sin demo ni código públicos.
+    // El vídeo y las capturas son de su modo demostración («Gimnasio Ejemplo», datos ficticios).
+    title: 'UbriGest',
+    image: img(ubriInicio800, ubriInicio1600, 1600, 900),
+    description:
+      'Aplicación web para gestionar gimnasios: alumnos, cuotas, cobros, pendientes, bajas e historial, en un panel para los entrenadores. Es multi-gimnasio: una sola aplicación y una sola base de datos, con los datos de cada gimnasio aislados del resto.',
+    tags: ['Next.js', 'React', 'TypeScript', 'MUI', 'Supabase'],
+    showcase: {
+      note: 'Es una aplicación privada: la usan gimnasios con sus alumnos y solo se entra con usuario y contraseña, así que no tiene demo pública. El vídeo y las capturas son de una versión de demostración con datos ficticios.',
+      video: {
+        src: ubriVideo,
+        poster: ubriInicio1600,
+        width: 1280,
+        height: 720,
+        description:
+          'Recorrido de unos 50 segundos: inicio de sesión, resumen del gimnasio, búsqueda y filtros de alumnos, ficha de un alumno, cuotas pendientes con su cobro, historial de pagos y configuración.',
+      },
+      gallery: [
+        { image: img(ubriInicio800, ubriInicio1600, 1600, 900), caption: 'Inicio: resumen general del gimnasio' },
+        { image: img(ubriAlumnos800, ubriAlumnos1600, 1600, 900), caption: 'Alumnos: búsqueda, filtros y estado de pago' },
+        { image: img(ubriPendientes800, ubriPendientes1600, 1600, 900), caption: 'Pendientes: cuotas sin cobrar y recordatorios' },
+        { image: img(ubriPagos800, ubriPagos1600, 1600, 900), caption: 'Pagos: historial de cobros registrados' },
+      ],
+    },
+  },
   {
     title: 'Web SEO',
     image: img(webSeo800, webSeo1600, 1600, 775),

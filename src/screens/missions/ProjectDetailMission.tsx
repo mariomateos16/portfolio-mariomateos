@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import ExternalLinkText from '../../components/ExternalLinkText'
+import { ShowcaseGallery, ShowcaseVideo } from '../../components/ProjectShowcase'
 import GameIcon from '../../components/game/GameIcon'
 import { completeSideMission } from '../../game/actions'
 import { sideMissionById, sideMissions } from '../../game/missions'
@@ -36,15 +37,20 @@ function ProjectDetailMission() {
     >
       <article className="g-panel project-detail" data-stagger>
         <div className="project-detail__media">
-          <img
-            src={project.image.src}
-            srcSet={project.image.srcSet}
-            sizes="(min-width: 1100px) 1000px, 100vw"
-            width={project.image.width}
-            height={project.image.height}
-            alt={`Captura del proyecto ${project.title}`}
-            decoding="async"
-          />
+          {/* Sin demo pública: el vídeo ocupa el sitio de la captura */}
+          {project.showcase ? (
+            <ShowcaseVideo title={project.title} showcase={project.showcase} />
+          ) : (
+            <img
+              src={project.image.src}
+              srcSet={project.image.srcSet}
+              sizes="(min-width: 1100px) 1000px, 100vw"
+              width={project.image.width}
+              height={project.image.height}
+              alt={`Captura del proyecto ${project.title}`}
+              decoding="async"
+            />
+          )}
         </div>
         <div className="project-detail__body">
           <ul className="quest__tags" aria-label="Tecnologías">
@@ -53,18 +59,30 @@ function ProjectDetailMission() {
             ))}
           </ul>
           <p className="project-detail__desc">{project.description}</p>
-          <div className="quest__actions">
-            <a className="g-btn g-btn--accent" href={project.demoUrl} target="_blank" rel="noopener noreferrer">
-              Ver demo
-              <ExternalLinkText context={project.title} />
-              <GameIcon name="external" />
-            </a>
-            <a className="g-btn g-btn--ghost" href={project.repoUrl} target="_blank" rel="noopener noreferrer">
-              <GameIcon name="github" />
-              Código
-              <ExternalLinkText context={project.title} />
-            </a>
-          </div>
+          {project.showcase && (
+            <>
+              <p className="showcase__note">{project.showcase.note}</p>
+              <ShowcaseGallery title={project.title} showcase={project.showcase} />
+            </>
+          )}
+          {(project.demoUrl || project.repoUrl) && (
+            <div className="quest__actions">
+              {project.demoUrl && (
+                <a className="g-btn g-btn--accent" href={project.demoUrl} target="_blank" rel="noopener noreferrer">
+                  Ver demo
+                  <ExternalLinkText context={project.title} />
+                  <GameIcon name="external" />
+                </a>
+              )}
+              {project.repoUrl && (
+                <a className="g-btn g-btn--ghost" href={project.repoUrl} target="_blank" rel="noopener noreferrer">
+                  <GameIcon name="github" />
+                  Código
+                  <ExternalLinkText context={project.title} />
+                </a>
+              )}
+            </div>
+          )}
         </div>
       </article>
 

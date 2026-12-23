@@ -12,6 +12,12 @@ una etiqueta rosa **TODO**.
 - **Fechas de los certificados** de Udemy y OpenWebinars (`src/data/derived.ts`, línea del TODO):
   sin fecha, la trayectoria muestra "Certificado".
 
+- **Revisar los textos de UbriGest** (`src/data/projects.ts`: descripción, etiquetas, nota de
+  "aplicación privada", descripción del vídeo y pies de las capturas). Los redactó Claude a
+  partir del README de UbriGest; el vídeo y las capturas salen de su modo demostración
+  ("Gimnasio Ejemplo", datos ficticios). Sin enlace al código: añadir `repoUrl` solo si el
+  repositorio es público. Lo mismo en `portfolio-react`, que comparte el archivo.
+
 ## Erratas heredadas (sin corregir a propósito)
 
 El contenido de `src/data` no se reescribe sin permiso. Siguen como estaban en el original:

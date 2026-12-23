@@ -401,6 +401,20 @@
   padding: 0 clamp(1.1rem, 2.5vw, 1.75rem) clamp(1.1rem, 2.5vw, 1.75rem);
 }
 
+/* Vídeo y capturas (proyectos sin demo pública): esquinas rectas, como los paneles del juego */
+.project-detail .showcase__video video,
+.project-detail .showcase__gallery a {
+  border-radius: 0;
+}
+
+.project-detail__media .showcase__video video {
+  border: 0;
+}
+
+.project-detail__media .showcase__video figcaption {
+  padding: 0 clamp(1.1rem, 2.5vw, 1.75rem);
+}
+
 .project-detail__desc {
   max-width: 70ch;
   font-size: var(--fs-ui-lg);

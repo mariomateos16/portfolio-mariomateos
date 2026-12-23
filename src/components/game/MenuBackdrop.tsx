@@ -51,8 +51,8 @@ function MenuBackdrop({ variant = 'dark' }: { variant?: 'dark' | 'save' }) {
     <div className="backdrop" aria-hidden="true">
       <div ref={artRef} className="backdrop__art">
         <img src={yo} alt="" className="backdrop__img backdrop__img--a" width={400} height={400} decoding="async" />
-        <img src={projects[1]?.image.src} alt="" className="backdrop__img backdrop__img--b" decoding="async" loading="lazy" />
-        <img src={projects[3]?.image.src} alt="" className="backdrop__img backdrop__img--c" decoding="async" loading="lazy" />
+        <img src={projects[2]?.image.src} alt="" className="backdrop__img backdrop__img--b" decoding="async" loading="lazy" />
+        <img src={projects[4]?.image.src} alt="" className="backdrop__img backdrop__img--c" decoding="async" loading="lazy" />
       </div>
       <div className="backdrop__veil" />
     </div>

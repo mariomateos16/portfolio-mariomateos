@@ -1,6 +1,7 @@
 import type { Project } from '../data/types'
 import ExternalLinkText from './ExternalLinkText'
 import Icon from './Icon'
+import { ShowcaseDialogButton } from './ProjectShowcase'
 
 interface ProjectCardProps {
   project: Project
@@ -45,17 +46,28 @@ function ProjectCard({ project, wide = false, reverse = false }: ProjectCardProp
         )}
         <h3 className="title-md project-card__title">{project.title}</h3>
         <p className="project-card__desc">{project.description}</p>
+        {project.showcase && <p className="showcase__note">{project.showcase.note}</p>}
         <div className="project-card__actions">
-          <a className="btn btn--light btn--sm" href={project.demoUrl} target="_blank" rel="noopener noreferrer">
-            Ver demo
-            <ExternalLinkText context={project.title} />
-            <Icon name="externalLink" className="btn__icon" />
-          </a>
-          <a className="btn btn--secondary btn--sm" href={project.repoUrl} target="_blank" rel="noopener noreferrer">
-            <Icon name="github" className="btn__icon" />
-            Código
-            <ExternalLinkText context={project.title} />
-          </a>
+          {project.demoUrl && (
+            <a className="btn btn--light btn--sm" href={project.demoUrl} target="_blank" rel="noopener noreferrer">
+              Ver demo
+              <ExternalLinkText context={project.title} />
+              <Icon name="externalLink" className="btn__icon" />
+            </a>
+          )}
+          {project.showcase && (
+            <ShowcaseDialogButton title={project.title} showcase={project.showcase} className="btn btn--light btn--sm">
+              <Icon name="play" className="btn__icon" />
+              Ver vídeo y capturas
+            </ShowcaseDialogButton>
+          )}
+          {project.repoUrl && (
+            <a className="btn btn--secondary btn--sm" href={project.repoUrl} target="_blank" rel="noopener noreferrer">
+              <Icon name="github" className="btn__icon" />
+              Código
+              <ExternalLinkText context={project.title} />
+            </a>
+          )}
         </div>
       </div>
     </article>

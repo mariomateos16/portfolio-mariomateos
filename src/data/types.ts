@@ -58,14 +58,31 @@ export interface ResponsiveImage {
   height: number
 }
 
+/** Vídeo y capturas de un proyecto que no se puede probar en público. */
+export interface ProjectShowcase {
+  /** Por qué no hay demo pública (se muestra junto al proyecto). */
+  note: string
+  video: {
+    src: string
+    poster: string
+    width: number
+    height: number
+    /** Qué se ve en el vídeo, para quien no puede verlo. */
+    description: string
+  }
+  gallery: { image: ResponsiveImage; caption: string }[]
+}
+
 export interface Project {
   title: string
   image: ResponsiveImage
   description: string
   /** Tecnologías citadas en la propia descripción del proyecto. */
   tags: string[]
-  demoUrl: string
-  repoUrl: string
+  /** Sin demo ni código públicos (p. ej., una aplicación privada con clientes), se usa `showcase`. */
+  demoUrl?: string
+  repoUrl?: string
+  showcase?: ProjectShowcase
 }
 
 export interface ContactItem {

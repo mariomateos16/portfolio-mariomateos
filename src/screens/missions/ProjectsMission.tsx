@@ -18,7 +18,7 @@ function ProjectsMission() {
       mission="proyectos"
       title={site.sections.projects.title}
       path="/mision/proyectos"
-      description="Proyectos de Mario Mateos: webs y aplicaciones con React, Angular, Ionic y JavaScript, con demo y código."
+      description="Proyectos de Mario Mateos: webs y aplicaciones con Next.js, React, Angular, Ionic y JavaScript, con demo, código o vídeo."
     >
       <div className="g-panel g-panel--flat projects-head" data-stagger>
         <p className="g-panel__lead">{site.sections.projects.subtitle}</p>
@@ -65,16 +65,26 @@ function ProjectsMission() {
                     <GameIcon name="eye" />
                     Ver detalle
                   </Link>
-                  <a className="g-btn g-btn--light g-btn--sm" href={project.demoUrl} target="_blank" rel="noopener noreferrer" onClick={() => completeSideMission(side.id)}>
-                    Ver demo
-                    <ExternalLinkText context={project.title} />
-                    <GameIcon name="external" />
-                  </a>
-                  <a className="g-btn g-btn--ghost g-btn--sm" href={project.repoUrl} target="_blank" rel="noopener noreferrer" onClick={() => completeSideMission(side.id)}>
-                    <GameIcon name="github" />
-                    Código
-                    <ExternalLinkText context={project.title} />
-                  </a>
+                  {project.demoUrl && (
+                    <a className="g-btn g-btn--light g-btn--sm" href={project.demoUrl} target="_blank" rel="noopener noreferrer" onClick={() => completeSideMission(side.id)}>
+                      Ver demo
+                      <ExternalLinkText context={project.title} />
+                      <GameIcon name="external" />
+                    </a>
+                  )}
+                  {project.showcase && (
+                    <Link to={side.route} className="g-btn g-btn--light g-btn--sm">
+                      <GameIcon name="play" />
+                      Vídeo y capturas
+                    </Link>
+                  )}
+                  {project.repoUrl && (
+                    <a className="g-btn g-btn--ghost g-btn--sm" href={project.repoUrl} target="_blank" rel="noopener noreferrer" onClick={() => completeSideMission(side.id)}>
+                      <GameIcon name="github" />
+                      Código
+                      <ExternalLinkText context={project.title} />
+                    </a>
+                  )}
                 </div>
               </div>
             </li>

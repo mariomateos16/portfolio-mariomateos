@@ -1,0 +1,131 @@
+/* ============ VÍDEO Y CAPTURAS (proyectos sin demo pública) ============ */
+.showcase__note {
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.showcase__video {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.showcase__video video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--ink-900);
+}
+
+.showcase__video figcaption,
+.showcase__gallery figcaption {
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.showcase__gallery {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.showcase__gallery figure {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.showcase__gallery a {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  transition: border-color var(--dur) var(--ease-out);
+}
+
+.showcase__gallery a:hover {
+  border-color: var(--line-strong);
+}
+
+.showcase__gallery img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (min-width: 640px) {
+  .showcase__gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Diálogo de la tarjeta del portafolio */
+.showcase-dialog {
+  width: min(960px, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-card);
+  background: var(--ink-850);
+  color: var(--text);
+  box-shadow: var(--shadow-card);
+}
+
+.showcase-dialog::backdrop {
+  background: var(--scrim);
+  backdrop-filter: blur(4px);
+}
+
+.showcase-dialog__inner {
+  display: grid;
+  gap: 1.1rem;
+  padding: clamp(1.1rem, 3vw, 1.75rem);
+}
+
+.showcase-dialog__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.showcase-dialog__title {
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 1.3rem + 1.5vw, 2.5rem);
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.showcase-dialog__close {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
+}
+
+.showcase-dialog__close svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.showcase-dialog__close:hover {
+  border-color: var(--pink);
+  color: var(--pink);
+}
