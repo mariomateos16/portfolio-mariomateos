@@ -278,3 +278,14 @@ Estado anterior en la etiqueta `pre-ronda2-mapa`. Cifras en `docs/comparativa-ma
       el coste estaba en MapLibre.
     Con calidad alta forzada en móvil se queda en 67: ahí el TBT es MapLibre dibujando la ciudad
     completa, y el móvil recibe la ligera en «Automática».
+
+## 9. Misión «Mis habilidades»: inventario interactivo (rama `feat/habilidades`)
+
+Etiqueta `pre-habilidades` = estado anterior (`2ece356`, en `feat/mapa-3d`).
+
+**Línea base** de `/mision/habilidades` (build de producción, Lighthouse 12, 3 pasadas, mediana):
+
+| | Rendimiento | Accesibilidad | FCP | LCP | TBT | CLS |
+| --- | --- | --- | --- | --- | --- | --- |
+| Móvil | 91 (90/91/91) | 100 | 2,60 s | 3,00 s | 6 ms | 0,007 |
+| Escritorio | 100 (99/100/100) | 100 | 0,56 s | 0,73 s | 0 ms | 0 |
