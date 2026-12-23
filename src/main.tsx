@@ -14,7 +14,10 @@ import './styles/hero.css'
 import './styles/game.css'
 
 import App from './App.tsx'
+import { installGlobalErrorHandlers } from './lib/errors'
 import { preloadScreen } from './screens/screens'
+
+installGlobalErrorHandlers()
 
 // Primero la pantalla de la ruta (su chunk ya viene precargado desde el HTML en /mapa): así el
 // primer render la pinta directamente, sin pasar por el fallback de Suspense (screens.ts).
