@@ -91,7 +91,9 @@ export const projects: Project[] = [
   },
   {
     title: 'Piratas del Caribe',
-    image: img(webPiratas800, webPiratas1600, 1600, 765),
+    image: img(webPiratas800, webPiratas1600, 1600, 868),
+    // Portada centrada (logo y películas): en la tarjeta ancha también se ancla al centro.
+    imagePosition: '50% 50%',
     description:
       'Aplicación web con React + JS centrada en las películas de Piratas del Caribe. Su diseño declarativo resalta, y el uso eficaz de las rutas en React ofrece una navegación fluida, brindando información detallada sobre cada película y algunos de sus personajes.',
     tags: ['React', 'JavaScript'],
