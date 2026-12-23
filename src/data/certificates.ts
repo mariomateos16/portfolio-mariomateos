@@ -4,7 +4,7 @@ export const certificates: Certificate[] = [
   {
     kind: 'default',
     title: 'IES NUESTRA SEÑORA DE LOS REMEDIOS',
-    lines: ['FP Superior Desarrollo de Apliaciones Web (DAW)', 'Noviembre 2020 - Junio 2023'],
+    lines: ['FP Superior Desarrollo de Aplicaciones Web (DAW)', 'Noviembre 2020 - Junio 2023'],
   },
   {
     kind: 'default',

@@ -104,7 +104,7 @@ export const projects: Project[] = [
     title: 'Pokemon Game',
     image: img(webPokemon800, webPokemon1600, 1600, 793),
     description:
-      'Aplicacion web hecha con React sobre juego de memoria de Pokemon, el cual tiene tres modos de dificultad, y todos los pokemons se generan a través de una API.',
+      'Aplicación web hecha con React sobre juego de memoria de Pokemon, el cual tiene tres modos de dificultad, y todos los pokemons se generan a través de una API.',
     tags: ['React', 'API'],
     demoUrl: 'https://pokemon-game-mariomateosweb.netlify.app/',
     repoUrl: 'https://github.com/mariomateos16/pokemon-game',
