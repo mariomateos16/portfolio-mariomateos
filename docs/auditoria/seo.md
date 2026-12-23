@@ -1,0 +1,179 @@
+# Auditoría SEO (npm run audit:seo)
+
+Servidor: http://localhost:4311 · 2026-12-23 · SITE_URL: (sin definir)
+
+**0 fallos · 2 avisos · 165 comprobaciones correctas**
+
+## Fallos
+- Ninguno.
+
+## Avisos
+- ⚠ SITE_URL sin definir: el build no lleva canonical, og:url ni sitemap.xml (pendiente: dominio propio)
+- ⚠ enlace externo https://www.linkedin.com/in/mario-mateos-a7904126b/ (999)
+
+## Correcto
+- ✓ lang="es" en <html>
+- ✓ <meta charset> en los primeros 1024 bytes
+- ✓ meta viewport
+- ✓ meta theme-color
+- ✓ meta description (≥ 50 caracteres)
+- ✓ Open Graph: og:type
+- ✓ Open Graph: og:title
+- ✓ Open Graph: og:description
+- ✓ Open Graph: og:image
+- ✓ Open Graph: og:image:width
+- ✓ Open Graph: og:image:height
+- ✓ Open Graph: og:image:alt
+- ✓ Open Graph: og:locale
+- ✓ Open Graph: og:site_name
+- ✓ imagen social de 1200×630
+- ✓ Twitter Card: twitter:card
+- ✓ Twitter Card: twitter:title
+- ✓ Twitter Card: twitter:description
+- ✓ Twitter Card: twitter:image
+- ✓ la imagen social existe en el build (og-image.jpg)
+- ✓ <link rel="manifest">
+- ✓ manifest válido con nombre e iconos
+- ✓ icono del manifest: /favicon.svg
+- ✓ icono del manifest: /icon-192.png
+- ✓ icono del manifest: /icon-512.png
+- ✓ icono del manifest: /apple-touch-icon.png
+- ✓ favicon/icono: /favicon.svg
+- ✓ favicon/icono: /favicon-32.png
+- ✓ favicon/icono: /apple-touch-icon.png
+- ✓ JSON-LD presente y válido
+- ✓ JSON-LD: Person con nombre
+- ✓ JSON-LD: WebSite
+- ✓ JSON-LD: lista de proyectos
+- ✓ <noscript> con sobre mí, proyectos, experiencia y contacto
+- ✓ robots.txt permite rastrear
+- ✓ dist/_headers (cabeceras de Netlify)
+- ✓ _headers: Content-Security-Policy
+- ✓ _headers: X-Content-Type-Options: nosniff
+- ✓ _headers: Referrer-Policy
+- ✓ _headers: immutable
+- ✓ _redirects: rutas desconocidas con estado 404
+- ✓ /: título propio («Portafolio-juego | Mario Mateos»)
+- ✓ /: descripción propia
+- ✓ /: og:title al día
+- ✓ /: un solo <h1> (hay 1)
+- ✓ /: encabezados sin saltar niveles (1)
+- ✓ /: imágenes con alt
+- ✓ /cargar: título propio («Cargar partida | Mario Mateos»)
+- ✓ /cargar: descripción propia
+- ✓ /cargar: og:title al día
+- ✓ /cargar: un solo <h1> (hay 1)
+- ✓ /cargar: encabezados sin saltar niveles (1→2)
+- ✓ /cargar: imágenes con alt
+- ✓ /ajustes: título propio («Ajustes | Mario Mateos»)
+- ✓ /ajustes: descripción propia
+- ✓ /ajustes: og:title al día
+- ✓ /ajustes: un solo <h1> (hay 1)
+- ✓ /ajustes: encabezados sin saltar niveles (1→2→2→2→2)
+- ✓ /ajustes: imágenes con alt
+- ✓ /prologo: título propio («Prólogo | Mario Mateos»)
+- ✓ /prologo: descripción propia
+- ✓ /prologo: og:title al día
+- ✓ /prologo: un solo <h1> (hay 1)
+- ✓ /prologo: encabezados sin saltar niveles (1)
+- ✓ /prologo: imágenes con alt
+- ✓ /mapa: título propio («Mapa | Mario Mateos»)
+- ✓ /mapa: descripción propia
+- ✓ /mapa: og:title al día
+- ✓ /mapa: un solo <h1> (hay 1)
+- ✓ /mapa: encabezados sin saltar niveles (1)
+- ✓ /mapa: imágenes con alt
+- ✓ /mision/sobre-mi: título propio («Sobre Mí | Mario Mateos»)
+- ✓ /mision/sobre-mi: descripción propia
+- ✓ /mision/sobre-mi: og:title al día
+- ✓ /mision/sobre-mi: un solo <h1> (hay 1)
+- ✓ /mision/sobre-mi: encabezados sin saltar niveles (1→2→2→3→3→2→3→3→3→2)
+- ✓ /mision/sobre-mi: imágenes con alt
+- ✓ /mision/habilidades: título propio («Habilidades | Mario Mateos»)
+- ✓ /mision/habilidades: descripción propia
+- ✓ /mision/habilidades: og:title al día
+- ✓ /mision/habilidades: un solo <h1> (hay 1)
+- ✓ /mision/habilidades: encabezados sin saltar niveles (1→2)
+- ✓ /mision/habilidades: imágenes con alt
+- ✓ /mision/proyectos: título propio («Proyectos | Mario Mateos»)
+- ✓ /mision/proyectos: descripción propia
+- ✓ /mision/proyectos: og:title al día
+- ✓ /mision/proyectos: un solo <h1> (hay 1)
+- ✓ /mision/proyectos: encabezados sin saltar niveles (1→2→2→2→2→2→2)
+- ✓ /mision/proyectos: imágenes con alt
+- ✓ /mision/proyectos/ubrigest: título propio («UbriGest | Mario Mateos»)
+- ✓ /mision/proyectos/ubrigest: descripción propia
+- ✓ /mision/proyectos/ubrigest: og:title al día
+- ✓ /mision/proyectos/ubrigest: un solo <h1> (hay 1)
+- ✓ /mision/proyectos/ubrigest: encabezados sin saltar niveles (1)
+- ✓ /mision/proyectos/ubrigest: imágenes con alt
+- ✓ /mision/contacto: título propio («Contacto | Mario Mateos»)
+- ✓ /mision/contacto: descripción propia
+- ✓ /mision/contacto: og:title al día
+- ✓ /mision/contacto: un solo <h1> (hay 1)
+- ✓ /mision/contacto: encabezados sin saltar niveles (1→2)
+- ✓ /mision/contacto: imágenes con alt
+- ✓ /completado: título propio («Juego completado | Mario Mateos»)
+- ✓ /completado: descripción propia
+- ✓ /completado: og:title al día
+- ✓ /completado: un solo <h1> (hay 1)
+- ✓ /completado: encabezados sin saltar niveles (1)
+- ✓ /completado: imágenes con alt
+- ✓ /rapido: título propio («Portafolio completo | Mario Mateos»)
+- ✓ /rapido: descripción propia
+- ✓ /rapido: og:title al día
+- ✓ /rapido: un solo <h1> (hay 1)
+- ✓ /rapido: encabezados sin saltar niveles (1→2→3→4→4→4→4→4→3→2→2→3→3→3→3→3→3→3→2)
+- ✓ /rapido: imágenes con alt
+- ✓ /zona-que-no-existe: título propio («Zona fuera del mapa | Mario Mateos»)
+- ✓ /zona-que-no-existe: descripción propia
+- ✓ /zona-que-no-existe: og:title al día
+- ✓ /zona-que-no-existe: un solo <h1> (hay 1)
+- ✓ /zona-que-no-existe: encabezados sin saltar niveles (1)
+- ✓ /zona-que-no-existe: imágenes con alt
+- ✓ /zona-que-no-existe: la 404 lleva noindex
+- ✓ enlace interno /rapido lleva a una ruta real
+- ✓ URL en minúsculas: /rapido
+- ✓ enlace interno /mision/proyectos/ubrigest lleva a una ruta real
+- ✓ URL en minúsculas: /mision/proyectos/ubrigest
+- ✓ enlace interno /mision/proyectos/app-movil-fubtolistas lleva a una ruta real
+- ✓ URL en minúsculas: /mision/proyectos/app-movil-fubtolistas
+- ✓ enlace interno /mision/proyectos/web-gamer lleva a una ruta real
+- ✓ URL en minúsculas: /mision/proyectos/web-gamer
+- ✓ enlace interno /mision/proyectos/web-seo lleva a una ruta real
+- ✓ URL en minúsculas: /mision/proyectos/web-seo
+- ✓ enlace interno /mision/proyectos/piratas-del-caribe lleva a una ruta real
+- ✓ URL en minúsculas: /mision/proyectos/piratas-del-caribe
+- ✓ enlace interno /mision/proyectos/pokemon-game lleva a una ruta real
+- ✓ URL en minúsculas: /mision/proyectos/pokemon-game
+- ✓ enlace interno /assets/ubrigest-inicio-1600-CWbw5lwX.webp lleva a una ruta real
+- ✓ enlace interno /assets/ubrigest-alumnos-1600-CvN4gDJZ.webp lleva a una ruta real
+- ✓ enlace interno /assets/ubrigest-pendientes-1600-BjQAEM5x.webp lleva a una ruta real
+- ✓ enlace interno /assets/ubrigest-pagos-1600-C7jWSz0X.webp lleva a una ruta real
+- ✓ enlace interno /mapa lleva a una ruta real
+- ✓ URL en minúsculas: /mapa
+- ✓ enlace interno / lleva a una ruta real
+- ✓ URL en minúsculas: /
+- ✓ enlace externo con HTTPS: https://www.linkedin.com/in/mario-mateos-a7904126b/
+- ✓ enlace externo https://github.com/mariomateos16 (200)
+- ✓ enlace externo con HTTPS: https://github.com/mariomateos16
+- ✓ enlace externo https://app-futbolistasbbva-mariomateosweb.netlify.app/ (200)
+- ✓ enlace externo con HTTPS: https://app-futbolistasbbva-mariomateosweb.netlify.app/
+- ✓ enlace externo https://github.com/mariomateos16/AppFutbolistas (200)
+- ✓ enlace externo con HTTPS: https://github.com/mariomateos16/AppFutbolistas
+- ✓ enlace externo https://web-gamer-mariomateosweb.netlify.app/ (200)
+- ✓ enlace externo con HTTPS: https://web-gamer-mariomateosweb.netlify.app/
+- ✓ enlace externo https://github.com/mariomateos16/web-gamer (200)
+- ✓ enlace externo con HTTPS: https://github.com/mariomateos16/web-gamer
+- ✓ enlace externo https://web-seo-mariomateosweb.netlify.app/ (200)
+- ✓ enlace externo con HTTPS: https://web-seo-mariomateosweb.netlify.app/
+- ✓ enlace externo https://github.com/mariomateos16/webSEO (200)
+- ✓ enlace externo con HTTPS: https://github.com/mariomateos16/webSEO
+- ✓ enlace externo https://piratasdelcaribe-movies.netlify.app/ (200)
+- ✓ enlace externo con HTTPS: https://piratasdelcaribe-movies.netlify.app/
+- ✓ enlace externo https://github.com/mariomateos16/Peliculas-Piratas-del-Caribe (200)
+- ✓ enlace externo con HTTPS: https://github.com/mariomateos16/Peliculas-Piratas-del-Caribe
+- ✓ enlace externo https://pokemon-game-mariomateosweb.netlify.app/ (200)
+- ✓ enlace externo con HTTPS: https://pokemon-game-mariomateosweb.netlify.app/
+- ✓ enlace externo https://github.com/mariomateos16/pokemon-game (200)
+- ✓ enlace externo con HTTPS: https://github.com/mariomateos16/pokemon-game

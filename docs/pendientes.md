@@ -18,19 +18,37 @@ una etiqueta rosa **TODO**.
   ("Gimnasio Ejemplo", datos ficticios). Sin enlace al código: añadir `repoUrl` solo si el
   repositorio es público. Lo mismo en `portfolio-react`, que comparte el archivo.
 
-## Erratas heredadas (sin corregir a propósito)
+## Erratas
 
-El contenido de `src/data` no se reescribe sin permiso. Siguen como estaban en el original:
-"Apliaciones" y "Aplicacion" ("Fubtolistas" y "Un aplicación" se corrigieron al renombrar el proyecto a «Álbum de LaLiga», a petición del usuario). Corregirlas es cambiar el texto en
-`src/data/projects.ts`: el juego y el Modo rápido lo leen de ahí.
+«Apliaciones» y «Aplicacion» se corrigieron en el juego durante la auditoría
+(`docs/decisiones-auditoria.md`). En `portfolio-react` siguen: no se ha tocado
+(propuesta en `docs/auditoria/INFORME.md`).
 
-## Publicación
+## Publicación (auditoría de SEO: `docs/auditoria/INFORME.md`)
 
-- **Dominio propio:** cuando exista, añadir en `index.html` `<link rel="canonical">` y `og:url`
-  (hay un comentario TODO en el `<head>`). `og:image` sigue apuntando a la imagen publicada en
-  `mariomateosweb.netlify.app`; conviene cambiarla a la URL nueva.
-- **SEO:** al ser una SPA, los buscadores ven sobre todo el `<noscript>` y las metaetiquetas.
-  El pre-renderizado de `/rapido` sería la mejora más útil (ver "Mejoras opcionales").
+- **Dominio propio (`SITE_URL`):** cuando exista, definirlo en el panel del hosting o en
+  `.env.production.local` (`SITE_URL=https://tudominio.es`, sin barra final). El build añade
+  entonces `canonical`, `og:url`, `sitemap.xml` y la línea `Sitemap:` de `robots.txt`, y pasa
+  la imagen social al dominio. Sin él, no hay canonical ni sitemap (el build lo avisa).
+- **Imagen social (`og-image.jpg`):** es la del portafolio original y apunta a
+  `mariomateosweb.netlify.app`. Si quieres una propia del juego (1200 × 630), hay que hacerla:
+  no se ha inventado.
+- **Vercel sin CSP:** si se publica en Vercel en vez de Netlify, van todas las cabeceras de
+  seguridad menos la CSP (sus hashes cambian en cada build y `vercel.json` es fijo).
+- **Slug `app-movil-fubtolistas`:** el proyecto se llama ya «Álbum de LaLiga», pero su URL y su
+  clave en el progreso guardado conservan la errata. Cambiarlo exige una redirección
+  (`/mision/proyectos/app-movil-fubtolistas` → nuevo slug) y migrar la clave en las partidas.
+  Propuesta; no aplicada (cambiaría rutas y guardado, prohibido en la auditoría).
+
+## Propuestas de la auditoría que cambiarían algo visible (no aplicadas)
+
+- **Sacar GSAP del camino crítico** (46 KB gzip que piden casi todas las pantallas antes de
+  pintar). Cargarlo después cambiaría el ritmo de las entradas animadas.
+- **Fondos difuminados más ligeros** en menú y ajustes (hoy imágenes de 1600 px de unos 110 KB;
+  con 800 px bastaría, pero el desenfoque podría verse algo distinto) y en `/cargar`
+  (`preview-backdrop.webp` 100 KB + `preview-city.webp` 124 KB).
+- **Pre-renderizar** `/rapido` y el `<head>` de cada misión: mejor LCP en móvil y SEO por ruta,
+  a cambio de hidratar sin parpadeos (riesgo de alterar la entrada animada).
 
 ## Rendimiento medido (Lighthouse 12, build de producción, `main` con el mapa plano)
 
