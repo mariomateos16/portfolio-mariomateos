@@ -3,24 +3,26 @@ import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { installAudio } from './audio/sfx'
 import RequireSession from './components/game/RequireSession'
 import { useReducedMotion } from './hooks/useReducedMotion'
+import {
+  AboutMission,
+  BootScreen,
+  CompletedScreen,
+  ContactMission,
+  MapScreen,
+  NotFoundScreen,
+  PrologueScreen,
+  ProjectDetailMission,
+  ProjectsMission,
+  QuickMode,
+  SettingsScreen,
+  SkillsMission,
+  SlotsScreen,
+} from './screens/screens'
 
 // Los avisos usan GSAP: en chunk aparte para que el chunk inicial no cargue la librería.
 const ToastHost = lazy(() => import('./components/game/ToastHost'))
 
-// Una pantalla = un chunk (React.lazy).
-const BootScreen = lazy(() => import('./screens/BootScreen'))
-const SlotsScreen = lazy(() => import('./screens/SlotsScreen'))
-const SettingsScreen = lazy(() => import('./screens/SettingsScreen'))
-const PrologueScreen = lazy(() => import('./screens/PrologueScreen'))
-const MapScreen = lazy(() => import('./screens/MapScreen'))
-const AboutMission = lazy(() => import('./screens/missions/AboutMission'))
-const SkillsMission = lazy(() => import('./screens/missions/SkillsMission'))
-const ProjectsMission = lazy(() => import('./screens/missions/ProjectsMission'))
-const ProjectDetailMission = lazy(() => import('./screens/missions/ProjectDetailMission'))
-const ContactMission = lazy(() => import('./screens/missions/ContactMission'))
-const CompletedScreen = lazy(() => import('./screens/CompletedScreen'))
-const QuickMode = lazy(() => import('./screens/QuickMode'))
-const NotFoundScreen = lazy(() => import('./screens/NotFoundScreen'))
+// Una pantalla = un chunk (React.lazy, precargable: screens/screens.ts).
 
 const inGame = (node: ReactNode) => <RequireSession>{node}</RequireSession>
 

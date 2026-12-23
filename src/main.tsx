@@ -14,9 +14,15 @@ import './styles/hero.css'
 import './styles/game.css'
 
 import App from './App.tsx'
+import { preloadScreen } from './screens/screens'
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
+// Primero la pantalla de la ruta (su chunk ya viene precargado desde el HTML en /mapa): así el
+// primer render la pinta directamente, sin pasar por el fallback de Suspense (screens.ts).
+const root = createRoot(document.getElementById('root')!)
+void preloadScreen(window.location.pathname).then(() =>
+  root.render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  ),
 )

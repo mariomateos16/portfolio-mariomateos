@@ -15,6 +15,7 @@ import { useGame } from '../game/store'
 import { useUi } from '../game/ui'
 import { isCoarsePointer, useCurrentSave, useDocumentMeta, useEscape, useProgress, useTrackLocation } from '../hooks/useGameHooks'
 import { isMotionReduced } from '../hooks/useReducedMotion'
+import { afterPaint } from '../lib/afterPaint'
 import MapViewFlat from '../map/MapViewFlat'
 import MapViewPreview from '../map/MapViewPreview'
 import { worldMeters } from '../map/projection'
@@ -113,11 +114,22 @@ function MapScreen() {
   const [load3d, setLoad3d] = useState(false)
   const [shown3d, setShown3d] = useState(false)
   const [previewGone, setPreviewGone] = useState(false)
+  // Y nunca en el mismo fotograma: se espera a que la miniatura esté pintada y el hilo, libre;
+  // si no, evaluar MapLibre (segundos con CPU lenta) retrasa el pintado de la propia miniatura (LCP).
+  const cancelLoad3d = useRef<(() => void) | null>(null)
+  const requestLoad3d = useCallback(() => {
+    if (cancelLoad3d.current) return
+    cancelLoad3d.current = afterPaint(() => setLoad3d(true))
+  }, [])
   useEffect(() => {
     if (engine !== '3d') return
-    const timer = window.setTimeout(() => setLoad3d(true), 2500)
-    return () => window.clearTimeout(timer)
-  }, [engine])
+    const timer = window.setTimeout(requestLoad3d, 2500)
+    return () => {
+      window.clearTimeout(timer)
+      cancelLoad3d.current?.()
+      cancelLoad3d.current = null
+    }
+  }, [engine, requestLoad3d])
   /** La vista que manda ahora (teclado, botones del HUD, vuelo al iniciar). */
   const view = (): MapViewHandle | null => (engine === 'flat' ? flatRef.current : shown3d ? map3dRef.current : previewRef.current)
 
@@ -434,7 +446,7 @@ function MapScreen() {
                 {...viewProps}
                 leaving={shown3d}
                 onSelectedScreen={shown3d ? ignoreScreen : setCardAt}
-                onSettled={() => setLoad3d(true)}
+                onSettled={requestLoad3d}
               />
             )}
           </>

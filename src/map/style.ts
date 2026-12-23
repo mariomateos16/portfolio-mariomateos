@@ -71,8 +71,9 @@ export function buildCityStyle(sources: CitySources, c: MapColors, lite = false)
     ...(extra.minzoom ? { minzoom: extra.minzoom } : {}),
     paint: {
       'fill-color': color,
-      'fill-antialias': true,
-      ...(extra.outline ? { 'fill-outline-color': extra.outline } : {}),
+      // Ligera: sin contornos ni antialias de relleno, que usan otro programa de WebGL (fillOutline)
+      'fill-antialias': !lite,
+      ...(extra.outline && !lite ? { 'fill-outline-color': extra.outline } : {}),
       ...(extra.opacity !== undefined ? { 'fill-opacity': extra.opacity } : {}),
     },
   })
@@ -127,26 +128,26 @@ export function buildCityStyle(sources: CitySources, c: MapColors, lite = false)
       'fill-extrusion-vertical-gradient': true,
     },
   })
-  // Paso elevado (alturas reales en metros: siempre por encima de las calles)
-  const hwPart = (p: string, id: string, color: string, minzoom?: number): LayerSpecification => ({
+  // Paso elevado (alturas reales en metros: siempre por encima de las calles). Una capa con el color
+  // según la pieza: así comparte programa de WebGL con los edificios (color por dato). Con color fijo
+  // por capa haría falta otro programa, y compilarlo bloquea el hilo al arrancar (docs/decisiones.md).
+  const hwColor: ExpressionSpecification = ['match', ['get', 'p'], 'top', c.highway, 'barrier', c.median, 'mark', c['highway-mark'], c['highway-edge']]
+  const hwLayer = (id: string, filter: ExpressionSpecification, minzoom?: number): LayerSpecification => ({
     id,
     type: 'fill-extrusion',
     source: 'highway',
-    filter: ['==', ['get', 'p'], p],
+    filter,
     ...(minzoom ? { minzoom } : {}),
     paint: {
-      'fill-extrusion-color': color,
+      'fill-extrusion-color': hwColor,
       'fill-extrusion-height': ['get', 'h'],
       'fill-extrusion-base': ['get', 'b'],
       'fill-extrusion-vertical-gradient': false,
     },
   })
   const highwayLayers: LayerSpecification[] = [
-    hwPart('pillar', 'hw-pillars', c['highway-edge']),
-    hwPart('deck', 'hw-deck', c['highway-edge']),
-    hwPart('top', 'hw-top', c.highway),
-    hwPart('barrier', 'hw-barrier', c.median),
-    ...(lite ? [] : [hwPart('mark', 'hw-marks', c['highway-mark'], 15.2)]),
+    hwLayer('highway-3d', ['!=', ['get', 'p'], 'mark']),
+    ...(lite ? [] : [hwLayer('highway-marks', ['==', ['get', 'p'], 'mark'], 15.2)]),
   ]
   const harbourTypes = btype('boat', 'ship', 'container', 'crane')
   const harbourHeight: ExpressionSpecification = ['+', 1, ['*', EXAGGERATION, ['get', 'h']]]
@@ -165,7 +166,8 @@ export function buildCityStyle(sources: CitySources, c: MapColors, lite = false)
       source: 'buildings',
       maxzoom: LITE_FULL_ZOOM,
       filter: ['any', harbourTypes, low],
-      paint: { 'fill-color': buildingColor, 'fill-outline-color': c['street-edge'] },
+      // Sin contorno ni antialias: el contorno con color por dato sería otro programa de WebGL al arrancar
+      paint: { 'fill-color': buildingColor, 'fill-antialias': false },
     },
     extrusion('buildings', ['all', ['!', harbourTypes], ['!', low]], height, base),
     extrusion('buildings-low', ['all', ['!', harbourTypes], low], scaled('h'), 0, LITE_FULL_ZOOM),
@@ -208,13 +210,11 @@ export function buildCityStyle(sources: CitySources, c: MapColors, lite = false)
       fill('land', kind('land'), c.street),
       fill('sand', kind('sand'), c.sand),
       fill('blocks', kind('block'), c.ground, { outline: c['street-edge'] }),
-      {
-        id: 'blocks-use',
-        type: 'fill',
-        source: 'base',
-        filter: ['all', kind('block'), ['in', ['get', 'u'], ['literal', ['cbd', 'com', 'ind']]]],
-        paint: { 'fill-color': ['match', ['get', 'u'], 'cbd', c.cbd, 'com', c.commercial, c.industrial] },
-      },
+      // Uso del suelo: tres capas de color fijo en vez de una con `match`, que pediría otro
+      // programa de WebGL (color por dato) solo para esto
+      fill('blocks-cbd', ['all', kind('block'), ['==', ['get', 'u'], 'cbd']], c.cbd),
+      fill('blocks-com', ['all', kind('block'), ['==', ['get', 'u'], 'com']], c.commercial),
+      fill('blocks-ind', ['all', kind('block'), ['==', ['get', 'u'], 'ind']], c.industrial),
       fill('yard', kind('yard'), c.industrial, { outline: c['street-edge'] }),
       fill('parks', kind('park'), c.green),
       fill('pond', kind('pond'), c.pond),
@@ -228,7 +228,8 @@ export function buildCityStyle(sources: CitySources, c: MapColors, lite = false)
       fill('helipad', kind('helipad'), c.parking, { outline: c.mark }),
       fill('helipad-mark', kind('mark'), c.mark),
 
-      road('paths', roadClass('path'), c.path, metersMin(2.4, 0.8), { 'line-dasharray': [2, 1] }, 14),
+      // En la ligera, desde z 15: el programa de líneas discontinuas no se compila en el arranque
+      road('paths', roadClass('path'), c.path, metersMin(2.4, 0.8), { 'line-dasharray': [2, 1] }, lite ? LITE_FULL_ZOOM : 14),
       ...(lite ? [] : [road('stalls', roadClass('stall'), c.stall, metersMin(0.3, 0.5), {}, 16)]),
 
       // Carreteras: borde + relleno, de menor a mayor jerarquía
