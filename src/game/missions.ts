@@ -75,7 +75,7 @@ export const mainMissions: MainMission[] = [
 
 export const mainMissionById = (id: string) => mainMissions.find((mission) => mission.id === id)
 
-/** "Conversión Moneda" → "conversion-moneda" */
+/** "App Móvil Fubtolistas" → "app-movil-fubtolistas" */
 export function slugify(text: string) {
   return text
     .normalize('NFD')

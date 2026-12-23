@@ -1,7 +1,5 @@
 import appFutbolistas800 from '../assets/img/opt/appfutbolistas-800.webp'
 import appFutbolistas1600 from '../assets/img/opt/appfutbolistas-1600.webp'
-import webConversor800 from '../assets/img/opt/webconversor-800.webp'
-import webConversor1600 from '../assets/img/opt/webconversor-1600.webp'
 import webGamer800 from '../assets/img/opt/webgamer-800.webp'
 import webGamer1600 from '../assets/img/opt/webgamer-1600.webp'
 import webPiratas800 from '../assets/img/opt/webpiratasdelcaribe-800.webp'
@@ -42,15 +40,6 @@ export const projects: Project[] = [
     tags: ['HTML', 'CSS', 'JavaScript'],
     demoUrl: 'https://web-gamer-mariomateosweb.netlify.app/',
     repoUrl: 'https://github.com/mariomateos16/web-gamer',
-  },
-  {
-    title: 'Conversión Moneda',
-    image: img(webConversor800, webConversor1600, 1600, 798),
-    description:
-      'Aplicación sobre conversor de moneda con React integrando una API para obtener tasas de cambio en tiempo real haciendo que sea un proyecto eficiente y funcional.',
-    tags: ['React', 'API'],
-    demoUrl: 'https://conversor-moneda-mariomateos.netlify.app',
-    repoUrl: 'https://github.com/mariomateos16/conversor-moneda',
   },
   {
     title: 'App Móvil Fubtolistas',
