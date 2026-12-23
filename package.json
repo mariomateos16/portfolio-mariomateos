@@ -13,7 +13,8 @@
     "preview": "vite preview",
     "postinstall": "patch-package",
     "city": "node scripts/city.mjs",
-    "city:preview": "node scripts/city-preview.mjs"
+    "city:preview": "node scripts/city-preview.mjs",
+    "city:check": "node scripts/city-check.mjs"
   },
   "dependencies": {
     "@fontsource-variable/big-shoulders-display": "^5.3.1",

@@ -34,6 +34,8 @@ const map = createCityMap(container, {
   minZoom: 10,
   maxBounds: undefined,
   pixelRatio: num('pr', 1),
+  // ?q=lite: la ciudad ligera (capturas de comparación de la calidad baja)
+  quality: params.get('q') === 'lite' ? 'lite' : 'high',
 })
 window.mapPreview = {
   ready: false,
