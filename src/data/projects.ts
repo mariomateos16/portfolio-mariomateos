@@ -59,13 +59,13 @@ export const projects: Project[] = [
     },
   },
   {
-    title: 'Web SEO',
-    image: img(webSeo800, webSeo1600, 1600, 775),
+    title: 'App Móvil Fubtolistas',
+    image: img(appFutbolistas800, appFutbolistas1600, 1600, 774),
     description:
-      'Una página web ficticia de lo que sería una agencia seo en el cuál tiene muchas secciones, efectos, y es totalmente responsiva',
-    tags: ['HTML', 'CSS', 'JavaScript'],
-    demoUrl: 'https://web-seo-mariomateosweb.netlify.app/',
-    repoUrl: 'https://github.com/mariomateos16/webSEO',
+      'Un aplicación web móvil hecha con Ionic Angular el cuál puedes ver las estadísticas completas de algunos jugadores de La Liga Española que están almacenados en una base de datos que es Firebase, con la posibilidad de modificar algún registro para tener al jugador totalmente actualizado.',
+    tags: ['Ionic', 'Angular', 'Firebase'],
+    demoUrl: 'https://app-futbolistasbbva-mariomateosweb.netlify.app/',
+    repoUrl: 'https://github.com/mariomateos16/AppFutbolistas',
   },
   {
     title: 'Web GAMER',
@@ -77,13 +77,13 @@ export const projects: Project[] = [
     repoUrl: 'https://github.com/mariomateos16/web-gamer',
   },
   {
-    title: 'App Móvil Fubtolistas',
-    image: img(appFutbolistas800, appFutbolistas1600, 1600, 774),
+    title: 'Web SEO',
+    image: img(webSeo800, webSeo1600, 1600, 775),
     description:
-      'Un aplicación web móvil hecha con Ionic Angular el cuál puedes ver las estadísticas completas de algunos jugadores de La Liga Española que están almacenados en una base de datos que es Firebase, con la posibilidad de modificar algún registro para tener al jugador totalmente actualizado.',
-    tags: ['Ionic', 'Angular', 'Firebase'],
-    demoUrl: 'https://app-futbolistasbbva-mariomateosweb.netlify.app/',
-    repoUrl: 'https://github.com/mariomateos16/AppFutbolistas',
+      'Una página web ficticia de lo que sería una agencia seo en el cuál tiene muchas secciones, efectos, y es totalmente responsiva',
+    tags: ['HTML', 'CSS', 'JavaScript'],
+    demoUrl: 'https://web-seo-mariomateosweb.netlify.app/',
+    repoUrl: 'https://github.com/mariomateos16/webSEO',
   },
   {
     title: 'Piratas del Caribe',
