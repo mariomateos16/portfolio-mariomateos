@@ -5,11 +5,24 @@
   overflow: hidden;
 }
 
+/* Barrido de brillo de la entrada (solo se ve mientras lo anima GSAP) */
+.skills-panel__shine {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 45%;
+  height: 7rem;
+  background: linear-gradient(100deg, transparent 0%, var(--skill-shine) 50%, transparent 100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
 .skills-panel__meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem; /* en móvil baja bajo el título: separa de la frase */
 }
 
 /* Chip cosmético: inspeccionadas en esta visita */
@@ -129,6 +142,14 @@
   }
 }
 
+/* Escritorio: la rejilla guarda el alto de 3 filas al filtrar (la tarjeta no da saltos) */
+@media (min-width: 900px) {
+  .skills-grid {
+    min-height: calc(3 * 7.25rem + 2 * 0.6rem);
+    align-content: start;
+  }
+}
+
 .skill-slot {
   position: relative;
   display: flex;
@@ -149,6 +170,21 @@
 
 .skill-slot[hidden] {
   display: none;
+}
+
+/* Mientras GSAP mueve los huecos (entrada y FLIP), sin transiciones CSS que le peleen */
+.skills-grid[data-animating] .skill-slot,
+.skills-grid[data-animating] .skill-slot::before {
+  transition: none;
+}
+
+/* Destello de anillo al caer en la entrada */
+.skill-slot__ring {
+  position: absolute;
+  inset: -1px;
+  border: 2px solid var(--mission-accent);
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* Resplandor del color de la marca (capa propia: se anima su opacidad) */
@@ -202,6 +238,24 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
+}
+
+/* El icono seleccionado flota (la inclinación va en su contenedor, así no se pisan) */
+@media (prefers-reduced-motion: no-preference) {
+  .skill-slot[aria-selected='true'] .skill-slot__icon img {
+    animation: skill-float 2.6s var(--ease-in-out) infinite;
+  }
+}
+
+@keyframes skill-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-5px);
+  }
 }
 
 .skill-slot__name {
@@ -324,9 +378,9 @@
   border-color: var(--mission-accent);
 }
 
-/* Coleccionable: esquina fija de la ficha */
+/* Coleccionable: esquina superior derecha fija de la ficha (zona libre: el icono va centrado) */
 .skill-card__cube {
   position: absolute;
+  top: 0.15rem;
   right: 0.15rem;
-  bottom: 0.15rem;
 }

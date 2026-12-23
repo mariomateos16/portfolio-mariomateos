@@ -1,4 +1,13 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { Flip } from 'gsap/Flip'
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react'
 import { Link } from 'react-router-dom'
 import { play } from '../../audio/sfx'
 import HiddenCube from '../../components/game/HiddenCube'
@@ -7,8 +16,13 @@ import { skillCategories, skills } from '../../data/skills'
 import type { Skill, SkillCategory } from '../../data/types'
 import { sideMissions } from '../../game/missions'
 import { isCoarsePointer } from '../../hooks/useGameHooks'
+import { isMotionReduced, useReducedMotion } from '../../hooks/useReducedMotion'
+import { gsap, useGSAP } from '../../lib/gsap'
 import '../../styles/skills.css'
 import MissionLayout from './MissionLayout'
+
+// Flip solo se registra aquí: no entra en el resto de pantallas.
+gsap.registerPlugin(Flip)
 
 type Tab = 'todas' | SkillCategory
 
@@ -31,16 +45,26 @@ const glowStyle = (skill: Skill) => (skill.color ? ({ '--skill-color': skill.col
 const columnsOf = (grid: HTMLElement | null) =>
   grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length || 1 : 1
 
+/** Inclinación máxima del icono seleccionado siguiendo al puntero (grados). */
+const TILT = 14
+
 /** Misión "Mis habilidades": las tecnologías como el inventario de un juego. */
 function SkillsMission() {
   const [tab, setTab] = useState<Tab>('todas')
   const [selectedName, setSelectedName] = useState(skills[0].name)
   // Inspeccionadas en esta visita (cosmético: no va al guardado). La primera ya se ve en la ficha.
   const [inspected, setInspected] = useState<ReadonlySet<string>>(() => new Set([skills[0].name]))
+  const reduced = useReducedMotion()
+  const panelRef = useRef<HTMLElement>(null)
   const gridRef = useRef<HTMLUListElement>(null)
+  const cardContentRef = useRef<HTMLDivElement>(null)
+  const glowRef = useRef<HTMLDivElement>(null)
+  const glowPrevRef = useRef<HTMLDivElement>(null)
   const optionRefs = useRef(new Map<string, HTMLLIElement>())
   const lastMoveSound = useRef(0)
   const refocusGrid = useRef(false)
+  const flipState = useRef<Flip.FlipState | null>(null)
+  const shownColor = useRef(skills[0].color ?? '')
 
   const visible = skillsOf(tab)
   const selected = skills.find((skill) => skill.name === selectedName) ?? skills[0]
@@ -64,6 +88,8 @@ function SkillsMission() {
     play('move')
     // Si el foco estaba en la rejilla, se pasa a la habilidad seleccionada al terminar de filtrar.
     refocusGrid.current = gridRef.current?.contains(document.activeElement) ?? false
+    // FLIP: se mide la rejilla antes de filtrar; la animación se lanza tras el render.
+    if (!isMotionReduced()) flipState.current = Flip.getState([...optionRefs.current.values()])
     setTab(next)
     const list = skillsOf(next)
     if (!list.some((skill) => skill.name === selectedName)) select(list[0].name, null)
@@ -81,6 +107,97 @@ function SkillsMission() {
     refocusGrid.current = false
     optionRefs.current.get(selectedName)?.focus()
   }, [tab, selectedName])
+
+  // ---------- Animaciones ----------
+  // Entrada: los huecos caen en cascada (de pequeño y borroso a nítido, con un destello de
+  // anillo) y un barrido de brillo cruza la cabecera. Total ≤ 0,9 s. fromTo + clearProps.
+  useGSAP(
+    () => {
+      const panel = panelRef.current
+      if (!panel || reduced) return
+      const slots = gsap.utils.toArray<HTMLElement>('.skill-slot:not([hidden])', panel)
+      const rings = gsap.utils.toArray<HTMLElement>('.skill-slot:not([hidden]) .skill-slot__ring', panel)
+      const grid = gridRef.current
+      grid?.setAttribute('data-animating', '')
+      const tl = gsap.timeline({ onComplete: () => grid?.removeAttribute('data-animating') })
+      tl.fromTo(
+        slots,
+        { opacity: 0, scale: 0.6, filter: 'blur(8px)' },
+        { opacity: 1, scale: 1, filter: 'blur(0px)', duration: 0.42, ease: 'back.out(1.6)', stagger: 0.04, clearProps: 'opacity,transform,filter' },
+      )
+        .fromTo(
+          rings,
+          { opacity: 0.9, scale: 0.7 },
+          { opacity: 0, scale: 1.12, duration: 0.35, ease: 'power2.out', stagger: 0.04, clearProps: 'opacity,transform' },
+          0.05,
+        )
+        .fromTo(
+          '.skills-panel__shine',
+          { xPercent: -100, opacity: 1 },
+          { xPercent: 260, opacity: 0, duration: 0.85, ease: 'power2.inOut', clearProps: 'transform,opacity' },
+          0,
+        )
+    },
+    { scope: panelRef, dependencies: [] },
+  )
+
+  // Cambio de pestaña: FLIP. Las que siguen se desplazan; las que entran crecen; las que salen
+  // se desvanecen y encogen (fuera del flujo, sin saltos).
+  useLayoutEffect(() => {
+    const state = flipState.current
+    flipState.current = null
+    if (!state) return
+    const grid = gridRef.current
+    grid?.setAttribute('data-animating', '')
+    const anim = Flip.from(state, {
+      targets: [...optionRefs.current.values()],
+      duration: 0.45,
+      ease: 'power3.inOut',
+      absoluteOnLeave: true,
+      onEnter: (els) => gsap.fromTo(els, { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.35, delay: 0.1, clearProps: 'opacity,transform' }),
+      onLeave: (els) => gsap.to(els, { opacity: 0, scale: 0.7, duration: 0.25 }),
+      onComplete: () => grid?.removeAttribute('data-animating'),
+    })
+    return () => {
+      anim.progress(1).kill()
+      grid?.removeAttribute('data-animating')
+    }
+  }, [tab])
+
+  // Ficha: al cambiar de selección, fundido corto con ligero desplazamiento; el resplandor del
+  // color anterior se queda debajo mientras aparece el nuevo (cambio de color suave).
+  useLayoutEffect(() => {
+    const previous = shownColor.current
+    shownColor.current = selected.color ?? ''
+    // Primera ficha (al montar): sin fundido, ya entra con la tarjeta.
+    if (previous === shownColor.current || isMotionReduced()) return
+    const prevGlow = glowPrevRef.current
+    if (prevGlow) {
+      if (previous) prevGlow.style.setProperty('--skill-color', previous)
+      else prevGlow.style.removeProperty('--skill-color')
+    }
+    const tweens = [
+      gsap.fromTo(cardContentRef.current, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.25, ease: 'power2.out', clearProps: 'opacity,transform' }),
+      gsap.fromTo(glowRef.current, { opacity: 0 }, { opacity: 1, duration: 0.4, ease: 'power1.out', clearProps: 'opacity' }),
+    ]
+    return () => {
+      for (const tween of tweens) tween.progress(1).kill()
+    }
+  }, [selected])
+
+  // Inclinación 3D sutil del icono seleccionado siguiendo al puntero (escritorio, con movimiento).
+  const tilt = (event: ReactPointerEvent<HTMLLIElement>) => {
+    if (event.pointerType !== 'mouse' || isMotionReduced()) return
+    const icon = event.currentTarget.querySelector<HTMLElement>('.skill-slot__icon')
+    if (!icon) return
+    const box = event.currentTarget.getBoundingClientRect()
+    const x = (event.clientX - box.left) / box.width - 0.5
+    const y = (event.clientY - box.top) / box.height - 0.5
+    icon.style.transform = `perspective(320px) rotateX(${(-y * TILT).toFixed(1)}deg) rotateY(${(x * TILT).toFixed(1)}deg)`
+  }
+  const untilt = (event: ReactPointerEvent<HTMLLIElement>) => {
+    event.currentTarget.querySelector<HTMLElement>('.skill-slot__icon')?.style.removeProperty('transform')
+  }
 
   // Q / E cambian de pestaña desde cualquier sitio (como en el mapa). Esc no se toca.
   const cycleRef = useRef(cycleTab)
@@ -136,7 +253,9 @@ function SkillsMission() {
       path="/mision/habilidades"
       description="Habilidades de Mario Mateos: tecnologías y herramientas con las que trabaja."
     >
-      <section className="g-panel skills-panel" aria-labelledby="skills-title" data-stagger>
+      <section ref={panelRef} className="g-panel skills-panel" aria-labelledby="skills-title" data-stagger>
+        {/* Barrido de brillo de la entrada */}
+        <span className="skills-panel__shine" aria-hidden="true" />
         <div className="g-panel__head">
           <h2 id="skills-title" className="g-panel__title">
             Inventario
@@ -215,10 +334,14 @@ function SkillsMission() {
                     // pointermove (no pointerenter) para que filtrar bajo un ratón quieto no
                     // seleccione lo que quede debajo.
                     onPointerMove={(event) => {
-                      if (event.pointerType === 'mouse' && skill.name !== selectedName) select(skill.name, 'move')
+                      if (event.pointerType !== 'mouse') return
+                      if (skill.name !== selectedName) select(skill.name, 'move')
+                      else tilt(event)
                     }}
+                    onPointerLeave={untilt}
                     onClick={() => select(skill.name, 'select')}
                   >
+                    <span className="skill-slot__ring" aria-hidden="true" />
                     <span className="skill-slot__icon">
                       <img src={skill.image} alt="" width={64} height={64} decoding="async" />
                     </span>
@@ -234,8 +357,9 @@ function SkillsMission() {
             <p className="sr-only" aria-live="polite">
               {selected.name}, {categoryLabel(selected.category)}
             </p>
-            <div className="skill-card__glow" aria-hidden="true" />
-            <div className="skill-card__content">
+            <div ref={glowPrevRef} className="skill-card__glow" aria-hidden="true" />
+            <div ref={glowRef} className="skill-card__glow" aria-hidden="true" />
+            <div ref={cardContentRef} className="skill-card__content">
               <div className="skill-card__icon">
                 <img src={selected.image} alt="" width={96} height={96} decoding="async" />
               </div>
