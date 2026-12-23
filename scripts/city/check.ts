@@ -9,7 +9,7 @@
  *
  * El determinismo y el peso los comprueba scripts/city-check.mjs, que llama a esto.
  */
-import { MAP_CUBE } from '../../src/map/places'
+import { MAP_CUBE, placeLabels } from '../../src/map/places'
 import { lngLatToWorld } from '../../src/map/projection'
 import { bboxOf, boxesOverlap, bufferLine, difference, dist, distToPolyline, intersection, multiArea, pointInMulti, segmentIntersection, union, type MultiPolygon, type Pair, type Polygon } from './geometry'
 
@@ -23,10 +23,14 @@ const ENTRANCE_EDGE = 2.5
 const ENTRANCE_STREET = 8
 /** Dos senderos se tocan si un extremo de uno está a esto del otro. */
 const PATH_JOIN = 1.2
+/** El rótulo de un parque: a esto de su centro como mucho y a esto de su borde como poco (u). */
+const LABEL_CENTRE = 25
+const LABEL_EDGE = 20
 
 /** Centros de los parques (los mismos antes y después del cambio): dan nombre a cada polígono. */
-export const PARK_NAMES: { id: string; at: Pair; keep?: Pair }[] = [
-  { id: 'parque-cache', at: [1465, 140] },
+export const PARK_NAMES: { id: string; at: Pair; keep?: Pair; label?: string }[] = [
+  // Su rótulo (places.ts) va dentro del parque, cerca de su centro
+  { id: 'parque-cache', at: [1465, 140], label: 'Parque Caché' },
   { id: 'parque-central', at: [712, 652] },
   // El coleccionable escondido del mapa sigue en su sitio, dentro del parque
   { id: 'parque-suroeste', at: [120, 850], keep: [MAP_CUBE.x, MAP_CUBE.y] },
@@ -98,7 +102,7 @@ export function checkParks(files: { base: string; roads: string; buildings: stri
   const pathLines = roads.features.filter((f) => f.properties.c === 'path').flatMap(linesOf)
 
   const reports: ParkReport[] = []
-  for (const { id, keep } of PARK_NAMES) {
+  for (const { id, keep, label } of PARK_NAMES) {
     const park: MultiPolygon = union(...(groups.get(id) ?? []))
     const failures: string[] = []
     if (park.length === 0) {
@@ -140,6 +144,13 @@ export function checkParks(files: { base: string; roads: string; buildings: stri
     if (crossing.size) failures.push(`calles que lo cruzan: ${[...crossing].join(', ')}`)
     if (park.length > 1) failures.push(`partido en ${park.length} trozos`)
     if (keep && !pointInMulti(keep, park)) failures.push(`el coleccionable (${keep.join(', ')}) ya no está dentro`)
+    if (label) {
+      const place = placeLabels.find((p) => p.name === label)
+      const at: Pair | null = place ? [place.at.x, place.at.y] : null
+      const centre = areaCentroid(park)
+      if (!at || !pointInMulti(at, park) || rings.some((ring) => distToPolyline(at, ring) < LABEL_EDGE) || dist(at, centre) > LABEL_CENTRE)
+        failures.push(`el rótulo «${label}» no está centrado dentro (a menos de ${LABEL_CENTRE} u del centro y a ${LABEL_EDGE} u del borde)`)
+    }
 
     // Árboles fuera del parque retraído
     const inset = difference(park, ...rings.map((ring) => bufferLine(ring, TREE_INSET)))
@@ -175,6 +186,25 @@ export function checkParks(files: { base: string; roads: string; buildings: stri
     })
   }
   return reports
+}
+
+/** Centro de masas de un multipolígono (solo anillos exteriores; los parques no tienen huecos). */
+function areaCentroid(multi: MultiPolygon): Pair {
+  let a = 0
+  let cx = 0
+  let cy = 0
+  for (const poly of multi) {
+    const ring = poly[0]
+    for (let i = 1; i < ring.length; i++) {
+      const [x0, y0] = ring[i - 1]
+      const [x1, y1] = ring[i]
+      const k = x0 * y1 - x1 * y0
+      a += k
+      cx += (x0 + x1) * k
+      cy += (y0 + y1) * k
+    }
+  }
+  return a === 0 ? [0, 0] : [cx / (3 * a), cy / (3 * a)]
 }
 
 /** true si algún tramo de la polilínea corta el borde del área (entra o sale). */

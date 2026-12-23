@@ -23,6 +23,7 @@ export const placeLabels: PlaceLabel[] = [
   { name: 'Centro', at: { x: 760, y: 240 } },
   { name: 'Ladera', at: { x: 180, y: 540 } },
   { name: 'Bahía Píxel', at: { x: 1480, y: 600 }, minor: true },
-  { name: 'Parque Caché', at: { x: 1470, y: 205 }, minor: true },
+  // Centrado en el parque (centro de masas 1467, 165), un poco por debajo para no tapar la plazoleta
+  { name: 'Parque Caché', at: { x: 1467, y: 180 }, minor: true },
   { name: 'Playa Localhost', at: { x: 330, y: 985 }, minor: true },
 ]
