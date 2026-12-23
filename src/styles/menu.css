@@ -121,10 +121,6 @@
   transition: transform var(--dur) var(--ease-out);
 }
 
-.menu-panel__brand:hover .menu-panel__logo {
-  transform: rotate(-6deg);
-}
-
 .menu-panel__brand:active .menu-panel__logo {
   transform: scale(0.92);
 }
