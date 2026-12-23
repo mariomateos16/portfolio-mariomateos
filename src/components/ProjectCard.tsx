@@ -27,6 +27,7 @@ function ProjectCard({ project, wide = false, reverse = false }: ProjectCardProp
             sizes={wide ? '(min-width: 1024px) 640px, 100vw' : '(min-width: 768px) 520px, 100vw'}
             width={project.image.width}
             height={project.image.height}
+            style={project.imagePosition ? { objectPosition: project.imagePosition } : undefined}
             alt={`Captura del proyecto ${project.title}`}
             loading="lazy"
             decoding="async"

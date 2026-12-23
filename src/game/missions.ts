@@ -75,7 +75,7 @@ export const mainMissions: MainMission[] = [
 
 export const mainMissionById = (id: string) => mainMissions.find((mission) => mission.id === id)
 
-/** "App Móvil Fubtolistas" → "app-movil-fubtolistas" */
+/** "Web Pokemon" → "web-pokemon" */
 export function slugify(text: string) {
   return text
     .normalize('NFD')
@@ -108,12 +108,13 @@ const projectsHub = mainMissions[2].pin
 export const sideMissions: SideMission[] = projects.map((project, index) => {
   const angle = -Math.PI / 2 + (index / projects.length) * Math.PI * 2
   const radius = 150
+  const slug = project.slug ?? slugify(project.title)
   return {
-    id: slugify(project.title),
+    id: slug,
     title: project.title,
     summary: shorten(project.description),
     project,
-    route: `/mision/proyectos/${slugify(project.title)}`,
+    route: `/mision/proyectos/${slug}`,
     pin: {
       x: Math.round(projectsHub.x + Math.cos(angle) * radius * 1.25),
       y: Math.round(projectsHub.y + Math.sin(angle) * radius),

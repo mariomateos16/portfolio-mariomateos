@@ -26,6 +26,6 @@ su estado tras el rediseño.
 ## Pendientes
 
 - **Erratas en los textos** (no se corrigen porque el contenido no se reescribe sin permiso):
-  "Apliaciones", "Fubtolistas", "Un aplicación", "Aplicacion".
+  "Apliaciones" y "Aplicacion" ("Fubtolistas" y "Un aplicación" ya corregidas).
 - **Contenido con `// TODO`** (se ven con `grep -rn TODO src/data`):
   - Fechas de los certificados de Udemy y OpenWebinars.

@@ -83,7 +83,17 @@ export interface ProjectShowcase {
 
 export interface Project {
   title: string
+  /**
+   * Identificador fijo de la misión secundaria (y de su URL). Sin él sale del título; ponerlo al
+   * renombrar un proyecto para no perder el progreso guardado ni romper enlaces.
+   */
+  slug?: string
   image: ResponsiveImage
+  /**
+   * Punto de anclaje de la imagen cuando la tarjeta la recorta (`object-position`). Sin él, las
+   * tarjetas anchas anclan a la izquierda (sirve para capturas de webs) y las demás, al centro.
+   */
+  imagePosition?: string
   description: string
   /** Tecnologías citadas en la propia descripción del proyecto. */
   tags: string[]
