@@ -6,10 +6,8 @@ import type { GameIconName } from '../components/game/gameIcons'
 import HintBar, { type Hint } from '../components/game/HintBar'
 import MissionCard, { type MissionCardRow } from '../components/game/MissionCard'
 import MuteButton from '../components/game/MuteButton'
-import ProgressBar from '../components/game/ProgressBar'
 import Screen from '../components/game/Screen'
 import { homePoint, mainMissions, sideMissions, type MapPoint } from '../game/missions'
-import { currentPlayTime, formatPlayTime } from '../game/playClock'
 import { percentPerObjective } from '../game/progress'
 import { useGame } from '../game/store'
 import { useUi } from '../game/ui'
@@ -67,18 +65,28 @@ class MapBoundary extends Component<{ onError: () => void; children: ReactNode }
   }
 }
 
-/** Reloj de tiempo jugado (arriba a la izquierda). */
-function PlayClock() {
-  const [now, setNow] = useState(() => currentPlayTime())
+const timeFormat = new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit' })
+const pad = (n: number) => String(n).padStart(2, '0')
+
+/** Hora actual (arriba a la izquierda), como el reloj de la consola. Se pone al día cada minuto. */
+function WallClock() {
+  const [now, setNow] = useState(() => new Date())
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(currentPlayTime()), 1000)
-    return () => window.clearInterval(timer)
+    let timer = 0
+    const tick = () => {
+      const date = new Date()
+      setNow(date)
+      // Al empezar el minuto siguiente (con un margen pequeño)
+      timer = window.setTimeout(tick, (60 - date.getSeconds()) * 1000 - date.getMilliseconds() + 50)
+    }
+    tick()
+    return () => window.clearTimeout(timer)
   }, [])
   return (
-    <p className="hud-clock" title="Tiempo jugado">
+    <p className="hud-clock">
       <GameIcon name="clock" />
-      <span className="sr-only">Tiempo jugado: </span>
-      <time>{formatPlayTime(now)}</time>
+      <span className="sr-only">Hora: </span>
+      <time dateTime={`${pad(now.getHours())}:${pad(now.getMinutes())}`}>{timeFormat.format(now)}</time>
     </p>
   )
 }
@@ -368,9 +376,10 @@ function MapScreen() {
   const pendingSide = progress.sides < progress.sidesTotal
   const pendingCubes = progress.collectibles < progress.collectiblesTotal
   const filters: { id: MapFilter; label: string; icon: GameIconName; pending: boolean; accent: string }[] = [
+    // Nombres visibles junto al icono (en táctil no hay hover que muestre un tooltip)
     { id: 'all', label: 'Todo', icon: 'grid', pending: pendingMain || pendingSide || pendingCubes, accent: 'var(--map-route)' },
-    { id: 'main', label: 'Misiones principales', icon: 'flag', pending: pendingMain, accent: 'var(--mission-accent)' },
-    { id: 'side', label: 'Misiones secundarias', icon: 'code', pending: pendingSide, accent: 'var(--map-target)' },
+    { id: 'main', label: 'Misiones', icon: 'flag', pending: pendingMain, accent: 'var(--mission-accent)' },
+    { id: 'side', label: 'Proyectos', icon: 'code', pending: pendingSide, accent: 'var(--map-target)' },
     { id: 'collectibles', label: 'Coleccionables', icon: 'cube', pending: pendingCubes, accent: 'var(--map-b-crane)' },
   ]
 
@@ -474,7 +483,7 @@ function MapScreen() {
 
       {/* Barra superior: tiempo, pestañas y acciones */}
       <header className="hud-top" data-no-pan>
-        <PlayClock />
+        <WallClock />
         <div className="hud-tabs" role="tablist" aria-label="Secciones del mapa">
           {!coarse && (
             <kbd className="hud-tabs__key" aria-hidden="true">
@@ -536,52 +545,48 @@ function MapScreen() {
 
       {/* Raíl de filtros (izquierda) */}
       {tab === 'map' && (
-        <nav className="hud-rail" aria-label="Filtrar el mapa" data-no-pan>
-          {filters.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className="hud-rail__btn"
-              style={{ '--accent': item.accent } as CSSProperties}
-              aria-pressed={filter === item.id}
-              aria-label={`${item.label}${item.pending ? ' (con pendientes)' : ''}`}
-              title={item.label}
-              onClick={() => {
-                play('move')
-                setFilter(item.id)
-              }}
-            >
-              <GameIcon name={item.icon} />
-              {item.pending && <span className="hud-rail__new" aria-hidden="true" />}
-            </button>
-          ))}
+        <nav className="hud-rail" aria-labelledby="hud-rail-title" data-no-pan>
+          <p id="hud-rail-title" className="hud-rail__title">
+            Mostrar en el mapa
+          </p>
+          <div className="hud-rail__list">
+            {filters.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className="hud-rail__btn"
+                style={{ '--accent': item.accent } as CSSProperties}
+                aria-pressed={filter === item.id}
+                onClick={() => {
+                  play('move')
+                  setFilter(item.id)
+                }}
+              >
+                <GameIcon name={item.icon} />
+                <span>{item.label}</span>
+                {item.pending && (
+                  <>
+                    <span className="hud-rail__new" aria-hidden="true" />
+                    <span className="sr-only"> (con pendientes)</span>
+                  </>
+                )}
+              </button>
+            ))}
+          </div>
         </nav>
       )}
 
-      {/* Contadores (derecha) */}
-      <div className="hud-stats" data-no-pan>
-        <ProgressBar value={progress.percent} from={celebration.progressFrom} delay={0.5} label="Progreso de la partida" />
-        <p className="hud-stats__row">
-          <span>
-            <GameIcon name="flag" /> {progress.mains}/{progress.mainsTotal}
-            <span className="sr-only"> misiones principales</span>
-          </span>
-          <span>
-            <GameIcon name="code" /> {progress.sides}/{progress.sidesTotal}
-            <span className="sr-only"> secundarias</span>
-          </span>
-          <span>
-            <GameIcon name="cube" /> {progress.collectibles}/{progress.collectiblesTotal}
-            <span className="sr-only"> coleccionables</span>
-          </span>
-        </p>
-        {isGuest && <p className="hud__guest">Invitado: esta partida no se guarda</p>}
-        {engineNote && (
-          <p className="hud__note" role="status">
-            {engineNote}
-          </p>
-        )}
-      </div>
+      {/* Avisos (derecha). El progreso se consulta en la pestaña PROGRESO. */}
+      {(isGuest || engineNote) && (
+        <div className="hud-notes" data-no-pan>
+          {isGuest && <p className="hud__guest">Invitado: esta partida no se guarda</p>}
+          {engineNote && (
+            <p className="hud__note" role="status">
+              {engineNote}
+            </p>
+          )}
+        </div>
+      )}
 
       {/* Pestañas INFORME y PROGRESO */}
       {tab !== 'map' && (

@@ -255,6 +255,9 @@
   --hud-bar: rgba(44, 48, 60, 0.92);
   --hud-bar-line: rgba(255, 255, 255, 0.12);
   --hud-new: #ffd55c;
+  /* Franja oscura de la cabecera del mapa (de lado a lado, se funde con el mapa por abajo) */
+  --hud-header: rgba(16, 17, 30, 0.94);
+  --hud-header-fade: rgba(16, 17, 30, 0);
 
   /* ---------- Logro / final ---------- */
   --trophy-from: #ffe08a;
