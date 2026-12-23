@@ -50,11 +50,15 @@ function BootScreen() {
   if (phase === 'press') {
     return (
       <main className="press-start" aria-label="Pantalla de inicio">
-        <button type="button" className="press-start__button" autoFocus onClick={begin}>
+        <div className="press-start__brand">
           <BrandLogo className="press-start__logo" />
-          <span className="press-start__title">Mario Mateos</span>
-          <span className="press-start__cta">Pulsa para empezar</span>
-        </button>
+          <h1 className="press-start__title">Mario Mateos Web</h1>
+          {/* Solo el texto es el botón. Sin foco automático (así parpadea en reposo): Enter o
+              espacio empiezan desde cualquier sitio y con Tab es la primera parada. */}
+          <button type="button" className="press-start__cta" onClick={begin}>
+            Pulsa para empezar
+          </button>
+        </div>
         <Link to="/rapido" className="press-start__quick">
           ¿Con prisa? Ver el portafolio completo
         </Link>

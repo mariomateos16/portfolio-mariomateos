@@ -8,12 +8,13 @@
   color: var(--ui-text);
 }
 
-.press-start__button {
+.press-start__brand {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 1rem;
   padding: 2rem;
+  text-align: center;
 }
 
 .press-start__logo {
@@ -35,13 +36,41 @@
 
 .press-start__cta {
   margin-top: 1.5rem;
+  min-height: var(--tap);
+  padding: 0.25rem 0.5rem;
   font-family: var(--font-display);
   font-size: 1.25rem;
   font-weight: 700;
   letter-spacing: 0.25em;
   text-transform: uppercase;
   color: var(--text-soft);
+  text-decoration: underline transparent;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+  cursor: pointer;
   animation: press-blink 1.6s var(--ease-in-out) infinite;
+  transition:
+    color var(--dur-fast) var(--ease-out),
+    text-decoration-color var(--dur-fast) var(--ease-out),
+    scale var(--dur-fast) var(--ease-out);
+}
+
+/* Efecto de botón solo en el texto: sin recuadro; con el foco o el ratón se ilumina y se subraya */
+.press-start__cta:hover,
+.press-start__cta:focus-visible {
+  color: var(--ui-text);
+  text-decoration-color: var(--pink);
+  scale: 1.05;
+  animation: none;
+}
+
+.press-start__cta:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.press-start__cta:active {
+  scale: 0.98;
 }
 
 @keyframes press-blink {
