@@ -60,6 +60,7 @@ function ProjectsMission() {
                   ))}
                 </ul>
                 <p className="quest__desc">{project.description}</p>
+                {project.showcase && <p className="quest__note">{project.showcase.note}</p>}
                 <div className="quest__actions">
                   <Link to={side.route} className="g-btn g-btn--accent g-btn--sm">
                     <GameIcon name="eye" />

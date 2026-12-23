@@ -369,6 +369,15 @@
   color: var(--text-soft);
 }
 
+/* Proyecto sin demo pública: por qué solo hay vídeo y capturas */
+.quest__note {
+  padding-left: 0.75rem;
+  border-left: 2px solid var(--mission-accent);
+  font-size: var(--fs-ui-sm);
+  line-height: 1.5;
+  color: var(--ui-muted);
+}
+
 .quest__actions {
   display: flex;
   flex-wrap: wrap;
