@@ -25,18 +25,17 @@ interface HeroProps {
   ctaRef?: Ref<HTMLAnchorElement>
   onNavigate?: (id: SectionId) => void
   /**
-   * Prólogo del juego: el CTA pasa a ser `primaryAction` ("Comenzar"), el indicador de scroll
-   * pasa a `skipAction` ("Saltar prólogo") y no hay salida fijada por scroll.
-   * Sin estas props, el hero se comporta como en el portafolio de una página.
+   * Prólogo del juego: el CTA pasa a ser `primaryAction` ("Entrar a la ciudad"), sin indicador
+   * de scroll ni salida fijada por scroll.
+   * Sin esta prop, el hero se comporta como en el portafolio de una página.
    */
   primaryAction?: HeroAction
-  skipAction?: HeroAction
 }
 
 /**
  * Hero: MISMO reparto que el original (texto a la izquierda, foto a la derecha; apilado en móvil).
  */
-function Hero({ ref, socials, introDone, ctaRef, onNavigate, primaryAction, skipAction }: HeroProps) {
+function Hero({ ref, socials, introDone, ctaRef, onNavigate, primaryAction }: HeroProps) {
   const isPrologue = Boolean(primaryAction)
   const scopeRef = useRef<HTMLDivElement>(null)
   const typingRef = useRef<HTMLSpanElement>(null)
@@ -83,7 +82,11 @@ function Hero({ ref, socials, introDone, ctaRef, onNavigate, primaryAction, skip
             { opacity: 1, y: 0, duration: 0.9, ease: EASE.out, stagger: 0.1, clearProps: 'transform,opacity' },
             '-=1.3',
           )
-          .fromTo(q('.hero__scroll'), { opacity: 0 }, { opacity: 1, duration: 0.8, clearProps: 'opacity' }, '-=0.4')
+        // El prólogo no tiene indicador de scroll: sin él, GSAP avisaría de un destino vacío.
+        const scrollHint = q('.hero__scroll')
+        if (scrollHint.length) {
+          entrance.fromTo(scrollHint, { opacity: 0 }, { opacity: 1, duration: 0.8, clearProps: 'opacity' }, '-=0.4')
+        }
         entranceRef.current = entrance
 
         // ---- Salida ligada al scroll: el hero se fija, se reduce y se oscurece ----
@@ -185,18 +188,11 @@ function Hero({ ref, socials, introDone, ctaRef, onNavigate, primaryAction, skip
           </div>
         </div>
 
-        {skipAction ? (
-          <button type="button" className="hero__scroll hero__skip" onClick={skipAction.onClick}>
-            <span>{skipAction.label}</span>
-            <Icon name="arrowRight" className="hero__scroll-icon hero__skip-icon" />
-          </button>
-        ) : (
-          !isPrologue && (
-            <a href="#about" className="hero__scroll" onClick={goToAbout}>
-              <span>Desliza para ver más</span>
-              <Icon name="chevronDown" className="hero__scroll-icon" />
-            </a>
-          )
+        {!isPrologue && (
+          <a href="#about" className="hero__scroll" onClick={goToAbout}>
+            <span>Desliza para ver más</span>
+            <Icon name="chevronDown" className="hero__scroll-icon" />
+          </a>
         )}
       </div>
     </section>

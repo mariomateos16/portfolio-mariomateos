@@ -39,7 +39,7 @@ test('partida completa hasta el 100 %, cargar partida, Modo rápido y sonido @mo
   await page.getByRole('menuitem', { name: /Nueva partida/ }).click()
   await page.getByRole('option').first().click()
   await expect(page).toHaveURL(/\/prologo$/)
-  await page.getByRole('button', { name: 'Comenzar' }).click()
+  await page.getByRole('button', { name: 'Entrar a la ciudad' }).click()
   await expect(page).toHaveURL(/\/mapa$/)
 
   for (const [id, title] of MISSION_TITLES) {

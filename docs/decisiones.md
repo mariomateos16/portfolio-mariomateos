@@ -26,7 +26,7 @@ MENÚ: Continuar* · Cargar partida · Nueva partida · Ajustes · Modo rápido 
  ├─ Nueva partida ─────────→ /cargar?modo=nueva    ocupada → confirmar → /prologo
  ├─ Ajustes ───────────────→ /ajustes
  └─ Modo rápido ───────────→ /rapido (portafolio completo, sin juego)
-/prologo → "Comenzar" → /mapa
+/prologo → "Entrar a la ciudad" → /mapa
 /mapa → chincheta → /mision/sobre-mi | habilidades | proyectos | contacto
         /mision/proyectos/:slug (misión secundaria = detalle de un proyecto)
 /mapa (4 principales hechas) → /completado → seguir explorando → … 100 % → /completado (trofeo + créditos)
@@ -119,7 +119,7 @@ src/
 
 ## 6. Decisiones tomadas por defecto
 
-1. **`layout__home` → Prólogo.** `Prologue` reutiliza `Hero` tal cual (mismo reparto 50/50, typed.js, tilt). A `Hero` se le añadieron props opcionales (`primaryAction`, `skipAction`) para cambiar el CTA por "Comenzar" y quitar la salida fijada por scroll; sin ellas se comporta como antes. Cambiarlo = editar solo `screens/PrologueScreen.tsx`.
+1. **`layout__home` → Prólogo.** `Prologue` reutiliza `Hero` tal cual (mismo reparto 50/50, typed.js, tilt). A `Hero` se le añadieron props opcionales (`primaryAction`) para cambiar el CTA por "Entrar a la ciudad" (antes "Comenzar"; se quitó "Saltar prólogo" porque hacía lo mismo) y quitar la salida fijada por scroll; sin ellas se comporta como antes. Cambiarlo = editar solo `screens/PrologueScreen.tsx`.
 2. **Tipografía:** se mantienen las fuentes ya autoalojadas del proyecto: *Big Shoulders Display* (condensada pesada, titulares) y *Figtree* (geométrica, cuerpo). Cumplen lo pedido y evitan otra descarga.
 3. **"Guardar partida" no existe como opción:** el guardado es automático en cada cambio (más seguro en web). En pausa, "Guardar y salir" solo vuelve al menú.
 4. **5 ranuras** en una sola página: la paginación muestra "1 / 1".

@@ -9,7 +9,8 @@ import '../styles/prologue.css'
 /**
  * PRÓLOGO: el `layout__home` del portafolio (Hero) sin cambios de reparto — texto a la
  * izquierda (saludo, nombre, texto tipeado, botón y redes) y foto con tilt a la derecha;
- * apilado en móvil. Solo cambian el botón ("Comenzar") y el indicador ("Saltar prólogo").
+ * apilado en móvil. Solo cambia el botón ("Entrar a la ciudad", único camino al mapa: el
+ * prólogo es una sola pantalla y no hay nada que saltar).
  * Para cambiar el prólogo, basta con editar este archivo.
  */
 function PrologueScreen() {
@@ -34,8 +35,7 @@ function PrologueScreen() {
       <Hero
         socials={socials}
         introDone
-        primaryAction={{ label: 'Comenzar', onClick: start }}
-        skipAction={{ label: 'Saltar prólogo', onClick: start }}
+        primaryAction={{ label: 'Entrar a la ciudad', onClick: start }}
       />
     </main>
   )

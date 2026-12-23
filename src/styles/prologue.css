@@ -17,13 +17,3 @@
   text-transform: uppercase;
   color: var(--text-muted);
 }
-
-/* "Saltar prólogo" ocupa el sitio del indicador de scroll */
-.hero__skip {
-  min-height: var(--tap);
-  justify-content: center;
-}
-
-.hero__skip-icon {
-  animation: none;
-}

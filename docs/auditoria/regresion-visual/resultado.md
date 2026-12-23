@@ -64,3 +64,7 @@ VISUAL_ESTRICTO=1 npm run test:visual   # ni un píxel
 
 Para el original: `VISUAL_TARGET=react BASE_URL=http://localhost:<puerto>` con su build servido.
 Las referencias solo se regeneran a propósito (`--update-snapshots`), nunca para que pase una prueba.
+
+## Prólogo con un solo botón (petición del usuario)
+
+«Comenzar» y «Saltar prólogo» hacían lo mismo (los dos llevaban al mapa). Queda un único botón, «Entrar a la ciudad»; se quita «Saltar prólogo». Referencias regeneradas: `prologo-1440`, `prologo-768`, `prologo-390`. El resto de capturas sigue igual (72/72).
