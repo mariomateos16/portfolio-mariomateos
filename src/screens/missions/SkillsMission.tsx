@@ -1,4 +1,4 @@
-import { Flip } from 'gsap/Flip'
+import type { Flip as FlipPlugin } from 'gsap/Flip'
 import {
   useEffect,
   useLayoutEffect,
@@ -16,13 +16,20 @@ import { skillCategories, skills } from '../../data/skills'
 import type { Skill, SkillCategory } from '../../data/types'
 import { sideMissions } from '../../game/missions'
 import { isCoarsePointer } from '../../hooks/useGameHooks'
-import { isMotionReduced, useReducedMotion } from '../../hooks/useReducedMotion'
-import { gsap, useGSAP } from '../../lib/gsap'
+import { isMotionReduced } from '../../hooks/useReducedMotion'
+import { gsap } from '../../lib/gsap'
 import '../../styles/skills.css'
 import MissionLayout from './MissionLayout'
 
-// Flip solo se registra aquí: no entra en el resto de pantallas.
-gsap.registerPlugin(Flip)
+// Flip se descarga aparte y sin prisa (cuando el navegador está libre tras montar): así no
+// retrasa el primer pintado de la misión. Si alguien cambia de pestaña antes de que llegue,
+// el filtrado es instantáneo, igual que con movimiento reducido.
+let Flip: typeof FlipPlugin | null = null
+const loadFlip = () =>
+  import('gsap/Flip').then((mod) => {
+    gsap.registerPlugin(mod.Flip)
+    Flip = mod.Flip
+  })
 
 type Tab = 'todas' | SkillCategory
 
@@ -54,8 +61,6 @@ function SkillsMission() {
   const [selectedName, setSelectedName] = useState(skills[0].name)
   // Inspeccionadas en esta visita (cosmético: no va al guardado). La primera ya se ve en la ficha.
   const [inspected, setInspected] = useState<ReadonlySet<string>>(() => new Set([skills[0].name]))
-  const reduced = useReducedMotion()
-  const panelRef = useRef<HTMLElement>(null)
   const gridRef = useRef<HTMLUListElement>(null)
   const cardContentRef = useRef<HTMLDivElement>(null)
   const glowRef = useRef<HTMLDivElement>(null)
@@ -63,7 +68,7 @@ function SkillsMission() {
   const optionRefs = useRef(new Map<string, HTMLLIElement>())
   const lastMoveSound = useRef(0)
   const refocusGrid = useRef(false)
-  const flipState = useRef<Flip.FlipState | null>(null)
+  const flipState = useRef<ReturnType<typeof FlipPlugin.getState> | null>(null)
   const shownColor = useRef(skills[0].color ?? '')
 
   const visible = skillsOf(tab)
@@ -89,7 +94,7 @@ function SkillsMission() {
     // Si el foco estaba en la rejilla, se pasa a la habilidad seleccionada al terminar de filtrar.
     refocusGrid.current = gridRef.current?.contains(document.activeElement) ?? false
     // FLIP: se mide la rejilla antes de filtrar; la animación se lanza tras el render.
-    if (!isMotionReduced()) flipState.current = Flip.getState([...optionRefs.current.values()])
+    if (Flip && !isMotionReduced()) flipState.current = Flip.getState([...optionRefs.current.values()])
     setTab(next)
     const list = skillsOf(next)
     if (!list.some((skill) => skill.name === selectedName)) select(list[0].name, null)
@@ -110,43 +115,29 @@ function SkillsMission() {
 
   // ---------- Animaciones ----------
   // Entrada: los huecos caen en cascada (de pequeño y borroso a nítido, con un destello de
-  // anillo) y un barrido de brillo cruza la cabecera. Total ≤ 0,9 s. fromTo + clearProps.
-  useGSAP(
-    () => {
-      const panel = panelRef.current
-      if (!panel || reduced) return
-      const slots = gsap.utils.toArray<HTMLElement>('.skill-slot:not([hidden])', panel)
-      const rings = gsap.utils.toArray<HTMLElement>('.skill-slot:not([hidden]) .skill-slot__ring', panel)
-      const grid = gridRef.current
-      grid?.setAttribute('data-animating', '')
-      const tl = gsap.timeline({ onComplete: () => grid?.removeAttribute('data-animating') })
-      tl.fromTo(
-        slots,
-        { opacity: 0, scale: 0.6, filter: 'blur(8px)' },
-        { opacity: 1, scale: 1, filter: 'blur(0px)', duration: 0.42, ease: 'back.out(1.6)', stagger: 0.04, clearProps: 'opacity,transform,filter' },
-      )
-        .fromTo(
-          rings,
-          { opacity: 0.9, scale: 0.7 },
-          { opacity: 0, scale: 1.12, duration: 0.35, ease: 'power2.out', stagger: 0.04, clearProps: 'opacity,transform' },
-          0.05,
-        )
-        .fromTo(
-          '.skills-panel__shine',
-          { xPercent: -100, opacity: 1 },
-          { xPercent: 260, opacity: 0, duration: 0.85, ease: 'power2.inOut', clearProps: 'transform,opacity' },
-          0,
-        )
-    },
-    { scope: panelRef, dependencies: [] },
-  )
+  // anillo) y un barrido de brillo cruza la cabecera; ≈ 0,9 s. Es CSS (skills.css, data-entering):
+  // va en el hilo del compositor y no compite con la carga. Con GSAP, sus fotogramas durante la
+  // carga inicial empeoraban el primer pintado en Lighthouse móvil (≈ 200 ms de FCP).
+  // Con movimiento reducido no se marca y todo aparece ya en su sitio.
+  const [entering, setEntering] = useState(() => !isMotionReduced())
+
+  useEffect(() => {
+    if (Flip) return
+    const idle = window.requestIdleCallback
+    if (idle) {
+      const id = idle(() => void loadFlip(), { timeout: 2000 })
+      return () => window.cancelIdleCallback(id)
+    }
+    const id = window.setTimeout(() => void loadFlip(), 1200)
+    return () => window.clearTimeout(id)
+  }, [])
 
   // Cambio de pestaña: FLIP. Las que siguen se desplazan; las que entran crecen; las que salen
   // se desvanecen y encogen (fuera del flujo, sin saltos).
   useLayoutEffect(() => {
     const state = flipState.current
     flipState.current = null
-    if (!state) return
+    if (!state || !Flip) return
     const grid = gridRef.current
     grid?.setAttribute('data-animating', '')
     const anim = Flip.from(state, {
@@ -253,9 +244,14 @@ function SkillsMission() {
       path="/mision/habilidades"
       description="Habilidades de Mario Mateos: tecnologías y herramientas con las que trabaja."
     >
-      <section ref={panelRef} className="g-panel skills-panel" aria-labelledby="skills-title" data-stagger>
-        {/* Barrido de brillo de la entrada */}
-        <span className="skills-panel__shine" aria-hidden="true" />
+      <section
+        className="g-panel skills-panel"
+        aria-labelledby="skills-title"
+        data-stagger
+        data-entering={entering ? '' : undefined}
+      >
+        {/* Barrido de brillo de la entrada: es lo último en acabar, y entonces se quita data-entering */}
+        <span className="skills-panel__shine" aria-hidden="true" onAnimationEnd={() => setEntering(false)} />
         <div className="g-panel__head">
           <h2 id="skills-title" className="g-panel__title">
             Inventario
@@ -314,7 +310,7 @@ function SkillsMission() {
               aria-orientation="horizontal"
               onKeyDown={onGridKey}
             >
-              {skills.map((skill) => {
+              {skills.map((skill, index) => {
                 const shown = visible.includes(skill)
                 const isSelected = skill.name === selected.name
                 return (
@@ -329,7 +325,8 @@ function SkillsMission() {
                     aria-selected={isSelected}
                     hidden={!shown}
                     tabIndex={isSelected ? 0 : -1}
-                    style={glowStyle(skill)}
+                    // --i: orden en la cascada de entrada
+                    style={{ ...glowStyle(skill), '--i': index } as CSSProperties}
                     // Ratón: pasar por encima selecciona. Táctil y lápiz: al tocar (clic). Con
                     // pointermove (no pointerenter) para que filtrar bajo un ratón quieto no
                     // seleccione lo que quede debajo.

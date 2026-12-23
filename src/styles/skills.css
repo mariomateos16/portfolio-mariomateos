@@ -172,7 +172,60 @@
   display: none;
 }
 
-/* Mientras GSAP mueve los huecos (entrada y FLIP), sin transiciones CSS que le peleen */
+/* Entrada (solo mientras el panel lleva data-entering; lo pone SkillsMission al montar y lo
+ * quita al acabar el barrido). Animaciones CSS de opacity, scale, translate y filter: van en el
+ * compositor y no cargan el hilo principal durante la carga. scale/translate (no transform) para
+ * sumarse al transform del hueco seleccionado. --i: orden del hueco en la cascada. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion]) .skills-panel[data-entering] .skill-slot {
+    animation: skill-slot-in 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--i, 0) * 40ms) both;
+  }
+
+  :root:not([data-reduce-motion]) .skills-panel[data-entering] .skill-slot__ring {
+    animation: skill-ring-flash 0.35s var(--ease-out) calc(50ms + var(--i, 0) * 40ms) both;
+  }
+
+  :root:not([data-reduce-motion]) .skills-panel[data-entering] .skills-panel__shine {
+    animation: skills-shine 0.85s var(--ease-in-out) both;
+  }
+}
+
+@keyframes skill-slot-in {
+  from {
+    opacity: 0;
+    scale: 0.6;
+    filter: blur(8px);
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+    filter: blur(0);
+  }
+}
+
+@keyframes skill-ring-flash {
+  from {
+    opacity: 0.9;
+    scale: 0.7;
+  }
+  to {
+    opacity: 0;
+    scale: 1.12;
+  }
+}
+
+@keyframes skills-shine {
+  from {
+    opacity: 1;
+    translate: -100% 0;
+  }
+  to {
+    opacity: 0;
+    translate: 260% 0;
+  }
+}
+
+/* Mientras GSAP mueve los huecos (FLIP al filtrar), sin transiciones CSS que le peleen */
 .skills-grid[data-animating] .skill-slot,
 .skills-grid[data-animating] .skill-slot::before {
   transition: none;
