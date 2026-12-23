@@ -21,6 +21,7 @@ npm run build     # tsc -b && vite build → dist/
 npm run preview   # sirve dist/
 npm run lint      # oxlint
 npm run city      # regenera la ciudad del mapa (src/map/data/*.geojson)
+npm run city -- --lite  # regenera la ciudad ligera (src/map/data/lite/*.json)
 npm run city:preview  # miniaturas de la ciudad (public/map/preview-*.webp; necesita Chrome)
 ```
 
@@ -41,7 +42,7 @@ remoto ni archivos con aquel.
 |---|---|
 | `/` | Intro y menú principal |
 | `/cargar` (`?modo=nueva` para elegir ranura) | 5 ranuras de partida |
-| `/ajustes` | Sonido, volumen, reducir movimiento, borrar datos |
+| `/ajustes` | Sonido, volumen, reducir movimiento, calidad del mapa, borrar datos |
 | `/prologo` | El Hero del portafolio, como prólogo |
 | `/mapa` | Mapa con misiones, HUD y pausa |
 | `/mision/sobre-mi`, `/mision/habilidades`, `/mision/proyectos`, `/mision/contacto` | Misiones principales |
@@ -55,14 +56,16 @@ Si alguien entra directamente en una ruta de juego sin partida, juega como **inv
 
 ```
 src/
-├─ App.tsx          router; cada pantalla llega con React.lazy
+├─ App.tsx          router; cada pantalla llega con React.lazy (screens/screens.ts: precargable,
+│                   la de la ruta inicial se carga antes del primer render)
 ├─ data/            contenido (única fuente de verdad), compartido por juego y Modo rápido
 ├─ game/            store.ts (Zustand + persist, clave mm-saves-v1), storage.ts, missions.ts,
 │                   collectibles.ts, progress.ts, actions.ts, ui.ts, types.ts
 ├─ audio/           synth.ts (Web Audio) y sfx.ts (efectos, volumen y silencio)
 ├─ map/             mapa 3D: MapView3D (MapLibre GL, carga diferida), style.ts (capas desde
 │                   tokens), createCityMap.ts, projection.ts, routing.ts (Dijkstra), places.ts,
-│                   camera.ts, data/*.geojson (generados) · respaldo sin WebGL: MapViewFlat +
+│                   camera.ts, quality.ts (Alta/Ligera), MapViewPreview (miniatura con chinchetas),
+│                   data/*.geojson y data/lite/*.json (generados) · respaldo sin WebGL: MapViewFlat +
 │                   CityMapFlat (SVG) + usePanZoom
 ├─ screens/         Boot, MainMenu, Slots, Settings, Prologue, Map (+ PauseMenu y
 │                   MissionListDialog), missions/*, Completed, NotFound, QuickMode
@@ -72,7 +75,8 @@ src/
 └─ styles/          tokens.css + game.css + un CSS por pantalla
 scripts/
 ├─ city.mjs         npm run city: genera la ciudad dos veces y comprueba que sale idéntica
-├─ city/            generate.ts (trazado, manzanas, parcelas, edificios) y geometry.ts
+├─ city/            generate.ts (trazado, manzanas, parcelas, edificios), highway.ts (paso
+│                   elevado), lite.ts (ciudad ligera) y geometry.ts
 ├─ city-preview.mjs npm run city:preview: fotos de la ciudad con map-preview.html
 └─ audit-palette.py medición de colores de las referencias (docs/paleta-mapa.md)
 ```
@@ -96,7 +100,7 @@ scripts/
 
 La ciudad es **generada y propia**: `scripts/city/generate.ts` la construye con un generador
 pseudoaleatorio con semilla (mulberry32) y escribe `src/map/data/` (`base`, `roads`, `buildings`,
-`trees` .geojson y `roads-graph.json`), que van en Git. No hay datos del mundo real ni red: el
+`trees`, `highway` .geojson y `roads-graph.json`), que van en Git. No hay datos del mundo real ni red: el
 mapa no pide teselas, fuentes ni sprites.
 
 - **Regenerar:** `npm run city`. Genera dos veces y compara el SHA-256: la misma semilla da los
@@ -104,11 +108,28 @@ mapa no pide teselas, fuentes ni sprites.
 - **Otra ciudad:** `npm run city -- --seed=12345` (la semilla por defecto es `DEFAULT_SEED` en
   `scripts/city/generate.ts`). Los barrios, la costa y las reservas de terreno junto a las
   misiones son fijos; la semilla cambia parcelas, alturas, tipos de edificio, árboles y barcos.
+- **Ciudad ligera:** `npm run city -- --lite` la deriva de la completa y escribe
+  `src/map/data/lite/` (`base`, `roads`, `buildings` y `highway` .json; el grafo se comparte).
+  Misma ciudad sin árboles, detalles de tejado ni marcas viales, casas fusionadas y geometría
+  simplificada; presupuesto 80 KB gzip (hoy 79). Admite también `--check`. Hay que regenerarla
+  cada vez que cambie la completa.
 - **Después de regenerar o de cambiar colores del mapa:** `npm run city:preview` para rehacer las
   miniaturas (vista previa de las ranuras, fondo de la pantalla de partidas y la imagen que se ve
   mientras carga el mapa 3D).
 - **Probar a mano:** `/map-preview.html?x=800&y=500&zoom=15&pitch=30&bearing=0` en `npm run dev`
   (solo desarrollo; no entra en el build). En `/mapa`, `?mapa=plano` fuerza el mapa de respaldo.
+
+### Calidades del mapa 3D
+
+- **Alta:** la ciudad completa, con árboles, detalles de tejado y marcas viales.
+- **Ligera:** la misma ciudad en 3D con los datos de `data/lite/`. De lejos solo se extruyen los
+  edificios altos (los bajos se pintan planos con su color) y no hay contornos de relleno.
+- **Automática** (por defecto): ligera si la pantalla mide ≤ 768 px, el puntero es táctil, hay
+  ≤ 4 GB de memoria o ≤ 4 núcleos, o está activado el ahorro de datos (`src/map/quality.ts`).
+
+Se elige en Ajustes → Mapa → Calidad del mapa y se guarda con la partida. Se aplica la próxima vez
+que se abre el mapa. Para medir o comparar, `?calidad=alta` o `?calidad=ligera` la fuerza.
+Sin WebGL se usa el mapa plano, sea cual sea la calidad.
 
 ## Cómo ajustar los colores
 

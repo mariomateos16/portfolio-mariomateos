@@ -10,7 +10,7 @@ import '../styles/menu.css'
 
 function SettingsScreen() {
   const navigate = useNavigate()
-  useDocumentMeta('Ajustes', 'Ajustes del portafolio-juego de Mario Mateos: sonido, volumen y reducir movimiento.')
+  useDocumentMeta('Ajustes', 'Ajustes del portafolio-juego de Mario Mateos: sonido, volumen, reducir movimiento y calidad del mapa.')
   const back = () => {
     play('back')
     navigate('/')

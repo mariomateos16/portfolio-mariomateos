@@ -176,8 +176,8 @@ El juego anterior al mapa 3D está en `main` y en la etiqueta `pre-mapa-3d`.
     `pixelRatio` máximo de 1,5 en táctil y 2 en el resto.
 29. **Carga diferida con miniatura.** `/mapa` pinta al instante el HUD y `preview-city.webp`
     colocada con el mismo encuadre que la cámara inicial (`src/map/camera.ts`). MapLibre se pide
-    cuando esa imagen ha cargado (o a los 2,5 s) y la retira al terminar de dibujar. Las
-    chinchetas aparecen con el mapa 3D.
+    cuando esa imagen ha cargado (o a los 2,5 s) y la retira al terminar de dibujar. Desde la
+    ronda 2 las chinchetas ya están sobre la miniatura (decisión 35).
 30. **Datos de la ciudad como `.json` en el build:** casi ningún servidor comprime
     `application/geo+json`. Con la extensión `.json` pasan de ~1 MB a ~147 KB por la red. En el
     código y en Git siguen siendo `.geojson`.
@@ -193,3 +193,88 @@ El juego anterior al mapa 3D está en `main` y en la etiqueta `pre-mapa-3d`.
 34. **`chunkSizeWarningLimit: 1100`** en `vite.config.ts`: el único chunk de más de 500 KB es
     MapLibre (~990 KB, ~261 KB con gzip). Se carga en diferido y cumple el presupuesto de 300 KB
     gzip. Subir el límite evita un aviso que no tiene arreglo.
+## 8. Mapa 3D, ronda 2 (carga en móvil y paso elevado)
+
+Estado anterior en la etiqueta `pre-ronda2-mapa`. Cifras en `docs/comparativa-mapa.md`.
+
+35. **Chinchetas sobre la miniatura.** `MapViewPreview` dibuja chinchetas, rótulos, jugador, ruta
+    y destino (SVG) encima de `preview-city.webp`. La imagen se coloca con el encuadre de la cámara
+    inicial: centro en el jugador, mismo zoom que el 3D y límites compartidos (`VIEW_LIMITS` y
+    `clampCenter` en `camera.ts`, que imitan el `maxBounds` de MapLibre). `object-fit: cover`
+    solo no bastaba: en móvil el relevo saltaba 140 px. Ahora salta 0–2 px.
+    `worldToPreviewPixel` (`src/map/preview.ts`) usa `preview-meta.json`, que escribe
+    `npm run city:preview`.
+36. **Relevo al 3D.** El 3D arranca oculto en planta con la cámara de la miniatura, se muestra con
+    un fundido de 0,4 s y luego se inclina a 20°. La selección y la tarjeta se conservan, y el foco
+    pasa a la misma chincheta del 3D. «Fijar destino» ya funciona en la miniatura (ruta en SVG): no
+    hizo falta aplazarlo.
+37. **Antialias solo en las capturas.** `antialias: capture`: las miniaturas se hacen una vez y,
+    sin MSAA, pesaban más y salían con dientes. El mapa en vivo sigue sin MSAA (decisión 28).
+38. **Ciudad ligera derivada de la completa** (`scripts/city/lite.ts`, `npm run city -- --lite`).
+    Así es la misma ciudad por construcción y conserva el determinismo. Quita árboles, detalles de
+    tejado, plazas de aparcamiento pintadas y marcas viales de la autovía. Une las casas que se
+    tocan, descarta las sueltas de menos de 30 u² (120 m²), simplifica con Douglas-Peucker (0,6 u)
+    y redondea a 5 decimales (~1 m). Pesa 78,9 KB gzip (presupuesto 80). El grafo de calles se
+    comparte.
+39. **Estilo ligero.** Por debajo de z 15 solo se extruye lo de 12 m o más. Lo bajo y el puerto se
+    pintan planos con su color de tipo, así que los tipos se siguen distinguiendo. Desde z 15 se
+    extruye todo. Tampoco tiene contornos ni antialias de relleno (decisión 44).
+40. **Umbrales de «Automática»** (`src/map/quality.ts`). La ligera se elige si se cumple
+    cualquiera de estas condiciones:
+    - ancho ≤ 768 px;
+    - `pointer: coarse`;
+    - `deviceMemory` ≤ 4;
+    - `hardwareConcurrency` ≤ 4;
+    - `saveData`.
+    Es conservador a propósito: es peor ver la alta a tirones que la ligera en un equipo que podría
+    con más. `?calidad=alta|ligera` la fuerza, para medir y comparar.
+41. **Ajuste «Calidad del mapa»** (Ajustes → Mapa: Automática / Alta / Ligera). Es un grupo de
+    radios nativos, así que funciona con flechas y con lectores. Se aplica la próxima vez que se
+    abre el mapa: cambiarla en caliente obligaría a recrear el mapa y a perder la cámara y la ruta.
+    El guardado pasa a la versión 3 con el campo `mapQuality`. Los guardados v2 quedan en «auto»;
+    la clave sigue siendo `mm-saves-v1`.
+42. **La miniatura es la de calidad alta también en la ligera.** Una segunda imagen por calidad
+    añadiría otra descarga. Al pasar al 3D ligero solo desaparecen los árboles, durante el
+    fundido.
+43. **Paso elevado como geometría** (`scripts/city/highway.ts` → `highway.geojson`). Un `line`
+    de MapLibre no puede tener altura, así que el tablero, el asfalto, los pretiles, las marcas y
+    los pilares son polígonos con `b`/`h` en metros reales, sin exagerar: el tablero queda a 9 m,
+    por encima de las calles. Las piezas se agrupan por tipo y altura, y se usan cintas en vez de
+    `bufferLine` (sin uniones redondas en cada vértice): 21 KB gzip en lugar de 67. Las rampas van
+    en tramos de 3 u con altura suavizada (smoothstep), y así no se notan los escalones. Las marcas
+    interiores se quitaron porque las cubre el pretil de la mediana. En el suelo quedan las sombras
+    y una franja oscura bajo el tablero. Los pilares se quedan también en la ligera: no costaron
+    fps (66 fps en móvil, vista 3D).
+44. **Menos programas de WebGL.** MapLibre compila un programa por cada combinación de tipo de
+    capa y propiedades por dato o fijas. La primera consulta de cada uno espera a la GPU: ~26 ms
+    por programa, y Lighthouse los multiplica por 4 en móvil. Por eso:
+    - la autovía es una sola capa con el color según la pieza (comparte programa con los
+      edificios);
+    - el uso del suelo son tres capas de color fijo en vez de un `match`;
+    - en la ligera no hay contornos ni antialias de relleno, y los caminos discontinuos salen
+      desde z 15.
+    Resultado: de 13 programas a 10 en alta y 8 en ligera (de 339 a ~100 ms bloqueado). A la
+    vista no se nota: las calles son líneas y conservan su antialias.
+45. **Precargas solo en `/mapa`.** `index.html` es el mismo para todas las rutas, así que un plugin
+    de Vite (`vite.config.ts`) inyecta un script en línea que solo actúa en `/mapa`:
+    - de entrada, precarga la miniatura (`fetchpriority="high"`), el chunk de la pantalla con sus
+      dependencias y su CSS, y las dos fuentes latinas;
+    - cuando ya hay evento `load` y primer pintado con contenido, añade el chunk de MapLibre y su
+      worker (`modulepreload`, prioridad baja).
+    Pedido antes, MapLibre (263 KB) entraba en el cálculo del LCP de Lighthouse.
+46. **Primera pantalla sin fallback de Suspense** (`src/screens/screens.ts`). Desde la v19, cuando
+    React muestra un fallback retiene ~300 ms la revelación del contenido. En `/mapa` la pantalla
+    llegaba a los 411 ms con todo descargado a los 60. `main.tsx` carga la pantalla de la ruta
+    antes del primer render y `lazy()` recibe un thenable ya resuelto, así que no suspende. Vale
+    para todas las rutas: FCP de 130–280 ms en local al entrar directamente.
+47. **MapLibre arranca tras el primer pintado** (`src/lib/afterPaint.ts`): primer pintado con
+    contenido, evento `load` (como mucho 4 s), rAF, `setTimeout 0` y `requestIdleCallback` (en
+    Safari, un `setTimeout` corto). Por sí solo no cambió la cifra (MapLibre seguía pidiéndose
+    antes del LCP observado), pero junto con la decisión 46 es lo que lo saca del LCP.
+48. **Descartado tras medirlo** (Lighthouse móvil, 3 pasadas):
+    - `pixelRatio` 1 en la ligera: 56 → 57, dentro del ruido, y borroso en móviles;
+    - miniatura más ligera (62 KB en vez de 122): el LCP casi no cambió (4,97 → 4,82 s);
+    - separar la interfaz del mapa en otro chunk: el chunk de MapScreen ya solo pesa 22 KB gzip y
+      el coste estaba en MapLibre.
+    Con calidad alta forzada en móvil se queda en 67: ahí el TBT es MapLibre dibujando la ciudad
+    completa, y el móvil recibe la ligera en «Automática».
