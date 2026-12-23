@@ -1,5 +1,6 @@
 import type { GameIconName } from '../components/game/gameIcons'
 import type { MapPoint } from '../game/missions'
+import type { ZoomLimits } from './camera'
 import type { Route } from './routing'
 
 export type TargetKind = 'main' | 'side'
@@ -45,6 +46,8 @@ export interface MapViewProps {
   onFail?: (reason: string) => void
   /** La vista 3D ya ha dibujado la ciudad (se retira la miniatura provisional). */
   onReady?: () => void
+  /** Si aún se puede acercar o alejar (los botones + y − se ven desactivados en el tope). */
+  onZoomLimits?: (limits: ZoomLimits) => void
 }
 
 /** Lo que MapScreen puede pedir a la vista (botones del HUD y teclado). */

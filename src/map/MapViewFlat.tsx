@@ -27,9 +27,13 @@ function MapViewFlat({
   onClear,
   onPlayer,
   onSelectedScreen,
+  onZoomLimits,
 }: MapViewProps & { ref?: Ref<MapViewHandle> }) {
   const viewportRef = useRef<HTMLDivElement>(null)
-  const { view, zoomBy, reset, panTo, panBy, ensureVisible, wasDrag } = usePanZoom(viewportRef, { width: MAP_W, height: MAP_H, focus: player })
+  const { view, zoomBy, reset, panTo, panBy, ensureVisible, wasDrag, canIn, canOut } = usePanZoom(viewportRef, { width: MAP_W, height: MAP_H, focus: player })
+  useEffect(() => {
+    onZoomLimits?.({ canIn, canOut })
+  }, [canIn, canOut, onZoomLimits])
 
   const toScreen = (point: MapPoint) => ({ x: view.x + point.x * view.k, y: view.y + point.y * view.k })
   const place = (point: MapPoint): CSSProperties => {

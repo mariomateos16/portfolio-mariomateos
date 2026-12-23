@@ -12,7 +12,7 @@ import PlayerMarker from '../components/game/PlayerMarker'
 import type { MapPoint } from '../game/missions'
 import { useGame } from '../game/store'
 import { useReducedMotion } from '../hooks/useReducedMotion'
-import { initialZoom } from './camera'
+import { initialZoom, minViewZoom, zoomLimits } from './camera'
 import { createCityMap, DEFAULT_PITCH, type MapLibreMap } from './createCityMap'
 import { headingOf } from './headingOf'
 import { MAP_CUBE, placeLabels } from './places'
@@ -26,6 +26,12 @@ const TARGET_RADIUS = 38
 const TARGET_CORE = 11
 
 const ll = (p: MapPoint): LngLatTuple => worldToLngLat(p.x, p.y)
+
+/** Si aún se puede acercar o alejar: el tope de alejar lo pone `maxBounds`, no solo `minZoom`. */
+const limitsOf = (map: MapLibreMap) => {
+  const box = map.getContainer()
+  return zoomLimits(map.getZoom(), Math.max(map.getMinZoom(), minViewZoom(box.clientWidth, box.clientHeight)), map.getMaxZoom())
+}
 
 
 function circle(center: MapPoint, radius: number, steps = 48): LngLatTuple[] {
@@ -97,6 +103,7 @@ function MapView3D({
   onSelectedScreen,
   onFail,
   onReady,
+  onZoomLimits,
   hidden = false,
   startCamera,
 }: MapViewProps & {
@@ -116,9 +123,9 @@ function MapView3D({
   const reduced = useReducedMotion()
   const reducedRef = useRef(reduced)
   // Últimas versiones de las funciones del padre, para no recrear el mapa al cambiar.
-  const latest = useRef({ onClear, onFail, onSelectedScreen, onReady, startCamera })
+  const latest = useRef({ onClear, onFail, onSelectedScreen, onReady, onZoomLimits, startCamera })
   useEffect(() => {
-    latest.current = { onClear, onFail, onSelectedScreen, onReady, startCamera }
+    latest.current = { onClear, onFail, onSelectedScreen, onReady, onZoomLimits, startCamera }
     reducedRef.current = reduced
   })
 
@@ -171,6 +178,11 @@ function MapView3D({
       if (!loaded) latest.current.onFail?.(event.error?.message ?? 'Error al cargar el mapa')
     })
     map.on('webglcontextlost', () => latest.current.onFail?.('Se perdió el contexto WebGL'))
+    // Topes del zoom para los botones + y − (rueda, pellizco, botones, teclado o tamaño nuevo)
+    const reportZoom = () => latest.current.onZoomLimits?.(limitsOf(map))
+    map.on('zoom', reportZoom)
+    map.on('resize', reportZoom)
+    map.on('load', reportZoom)
     map.on('dragstart', () => {
       dragged.current = true
     })
@@ -276,6 +288,12 @@ function MapView3D({
     // Primero el fundido (CSS, 0,4 s); después la inclinación, suave.
     const timer = window.setTimeout(() => map.easeTo({ pitch: DEFAULT_PITCH, duration: 700 }), 420)
     return () => window.clearTimeout(timer)
+  }, [ready, hidden])
+
+  // Al tomar el relevo, los topes del zoom pasan a ser los de esta vista
+  useEffect(() => {
+    const map = mapRef.current
+    if (map && ready && !hidden) latest.current.onZoomLimits?.(limitsOf(map))
   }, [ready, hidden])
 
   // ---------- Ruta (dibujo progresivo) ----------

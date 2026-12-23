@@ -47,13 +47,19 @@ export function usePanZoom(viewportRef: RefObject<HTMLElement | null>, { width, 
     [width, height, minK],
   )
 
+  // Topes del zoom (botones + y −). Booleanos aparte: React no repinta si no cambian.
+  const [canIn, setCanIn] = useState(true)
+  const [canOut, setCanOut] = useState(true)
+
   const apply = useCallback(
     (v: View) => {
       const next = clamp(v)
       viewRef.current = next
       setView(next)
+      setCanIn(next.k < MAX_K * 0.995)
+      setCanOut(next.k > minK() * 1.005)
     },
-    [clamp],
+    [clamp, minK],
   )
 
   const centeredOn = useCallback(
@@ -254,5 +260,5 @@ export function usePanZoom(viewportRef: RefObject<HTMLElement | null>, { width, 
     action()
   }
 
-  return { view, zoomBy, reset, panTo, panBy, ensureVisible, wasDrag, onKeyDown, size }
+  return { view, zoomBy, reset, panTo, panBy, ensureVisible, wasDrag, onKeyDown, size, canIn, canOut }
 }
