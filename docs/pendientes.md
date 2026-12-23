@@ -18,6 +18,11 @@ una etiqueta rosa **TODO**.
   ("Gimnasio Ejemplo", datos ficticios). Sin enlace al código: añadir `repoUrl` solo si el
   repositorio es público. Lo mismo en `portfolio-react`, que comparte el archivo.
 
+- **Descripciones de las 12 habilidades (opcional)** (`src/data/skills.ts`, campo `description`).
+  Una o dos frases por tecnología: aparecen en la ficha de la misión «Mis habilidades». Sin
+  descripción, la ficha muestra solo icono, nombre, categoría y «Usada en». Las categorías y los
+  colores de marca también están en ese archivo y se pueden cambiar.
+
 ## Erratas heredadas (sin corregir a propósito)
 
 El contenido de `src/data` no se reescribe sin permiso. Siguen como estaban en el original:
