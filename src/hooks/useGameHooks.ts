@@ -2,12 +2,38 @@ import { useEffect, useRef } from 'react'
 import { useGame, selectCurrentSave } from '../game/store'
 import { progressOf } from '../game/progress'
 
-/** document.title + meta description por pantalla. */
-export function useDocumentMeta(title: string, description?: string) {
+const setMeta = (selector: string, value: string) => document.querySelector(selector)?.setAttribute('content', value)
+
+/**
+ * Metadatos por pantalla: document.title, meta description, sus copias de Open Graph y Twitter y,
+ * si el build puso canonical/og:url (dominio propio, vite/seo.ts), la URL de esta ruta.
+ * `noindex`: pantallas que no deben salir en buscadores (la 404).
+ */
+export function useDocumentMeta(title: string, description?: string, options: { noindex?: boolean } = {}) {
+  const { noindex = false } = options
   useEffect(() => {
-    document.title = `${title} | Mario Mateos`
-    if (description) document.querySelector('meta[name="description"]')?.setAttribute('content', description)
-  }, [title, description])
+    const full = `${title} | Mario Mateos`
+    document.title = full
+    setMeta('meta[property="og:title"]', full)
+    setMeta('meta[name="twitter:title"]', full)
+    if (description) {
+      setMeta('meta[name="description"]', description)
+      setMeta('meta[property="og:description"]', description)
+      setMeta('meta[name="twitter:description"]', description)
+    }
+    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+    if (canonical) {
+      const url = new URL(window.location.pathname, canonical.href).href
+      canonical.href = url
+      setMeta('meta[property="og:url"]', url)
+    }
+    if (!noindex) return
+    const robots = document.createElement('meta')
+    robots.name = 'robots'
+    robots.content = 'noindex'
+    document.head.appendChild(robots)
+    return () => robots.remove()
+  }, [title, description, noindex])
 }
 
 /**

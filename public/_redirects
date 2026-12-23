@@ -1,1 +1,16 @@
-/*    /index.html    200
+# SPA en Netlify. Las rutas del juego (src/App.tsx) sirven index.html con 200; cualquier otra,
+# index.html con 404 (la app muestra «Zona fuera del mapa» y el buscador no la indexa).
+# Los archivos que existen (assets, imágenes, robots.txt…) se sirven antes que estas reglas.
+/                         /index.html  200
+/cargar                   /index.html  200
+/ajustes                  /index.html  200
+/prologo                  /index.html  200
+/mapa                     /index.html  200
+/mision/sobre-mi          /index.html  200
+/mision/habilidades       /index.html  200
+/mision/proyectos         /index.html  200
+/mision/proyectos/*       /index.html  200
+/mision/contacto          /index.html  200
+/completado               /index.html  200
+/rapido                   /index.html  200
+/*                        /index.html  404

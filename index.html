@@ -6,7 +6,9 @@
     <meta name="description" content="Mario Mateos, desarrollador frontend: un portafolio que se juega. Menú, mapa y misiones con mis proyectos, habilidades, experiencia y contacto.">
     <meta name="theme-color" content="#1b1a2e">
     <!-- Open Graph / redes. og:image apunta (URL absoluta) a la imagen del portafolio publicado.
-         TODO: cuando este proyecto tenga dominio propio, añadir og:url y <link rel="canonical"> con él. -->
+         Con SITE_URL definido (dominio propio), el build (vite/seo.ts) añade canonical y og:url y
+         apunta og:image y twitter:image a ese dominio. Título y descripción cambian por pantalla
+         (useDocumentMeta). -->
     <meta property="og:type" content="website">
     <meta property="og:locale" content="es_ES">
     <meta property="og:site_name" content="Mario Mateos">
@@ -17,37 +19,27 @@
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="Mario Mateos, desarrollador frontend: portada del portafolio">
     <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Portafolio-juego | Mario Mateos">
+    <meta name="twitter:description" content="Mario Mateos, desarrollador frontend: un portafolio que se juega. Mapa, misiones y todos mis proyectos.">
+    <meta name="twitter:image" content="https://mariomateosweb.netlify.app/og-image.jpg">
+    <meta name="twitter:image:alt" content="Mario Mateos, desarrollador frontend: portada del portafolio">
     <!-- Favicon: el logo actual (atardecer). El SVG es copia estática de BrandLogo.tsx. -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
     <title>Portafolio-juego | Mario Mateos</title>
     <!-- Cada pantalla empieza arriba: sin restauración de scroll del navegador. -->
     <script>if ('scrollRestoration' in history) history.scrollRestoration = 'manual'</script>
 </head>
 <body>
     <div id="root"></div>
-    <!-- Sin JavaScript (buscadores y lectores sin JS): lo esencial en texto real.
-         Mejora futura: pre-renderizado estático de cada ruta. -->
+    <!-- Sin JavaScript (buscadores y lectores sin JS): lo esencial en texto real. En el build,
+         vite/seo.ts sustituye este bloque por el contenido completo sacado de src/data. -->
     <noscript>
         <main style="max-width:44rem;margin:2rem auto;padding:0 1rem;font-family:system-ui,sans-serif;line-height:1.5;color:#f4f2ff;background:#1b1a2e">
             <h1>Mario Mateos</h1>
-            <p>Desarrollador Frontend. Actualmente trabajo en Calímaco diseñando y maquetando interfaces con React e integrando APIs.</p>
-            <p>Este portafolio es interactivo y necesita JavaScript. Estos son mis enlaces:</p>
-            <ul>
-                <li><a href="https://www.linkedin.com/in/mario-mateos-a7904126b/">LinkedIn</a></li>
-                <li><a href="https://github.com/mariomateos16">GitHub</a></li>
-                <li><a href="mailto:mariomateosmateos@gmail.com">mariomateosmateos@gmail.com</a></li>
-            </ul>
-            <h2>Proyectos</h2>
-            <ul>
-                <li>UbriGest: aplicación privada para gestionar gimnasios (sin demo pública)</li>
-                <li><a href="https://app-futbolistasbbva-mariomateosweb.netlify.app/">Álbum de LaLiga</a> (<a href="https://github.com/mariomateos16/AppFutbolistas">código</a>)</li>
-                <li><a href="https://web-gamer-mariomateosweb.netlify.app/">Web GAMER</a> (<a href="https://github.com/mariomateos16/web-gamer">código</a>)</li>
-                <li><a href="https://web-seo-mariomateosweb.netlify.app/">Web SEO</a> (<a href="https://github.com/mariomateos16/webSEO">código</a>)</li>
-                <li><a href="https://piratasdelcaribe-movies.netlify.app">Piratas del Caribe</a> (<a href="https://github.com/mariomateos16/Peliculas-Piratas-del-Caribe">código</a>)</li>
-                <li><a href="https://pokemon-game-mariomateosweb.netlify.app/">Pokemon Game</a> (<a href="https://github.com/mariomateos16/pokemon-game">código</a>)</li>
-            </ul>
+            <p>Este portafolio es interactivo y necesita JavaScript. La versión de una sola página está en <a href="/rapido">/rapido</a>.</p>
         </main>
     </noscript>
     <script type="module" src="/src/main.tsx"></script>

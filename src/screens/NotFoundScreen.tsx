@@ -6,7 +6,7 @@ import '../styles/completed.css'
 
 /** Ruta desconocida: "zona fuera del mapa", con salidas al mapa, al menú y al modo rápido. */
 function NotFoundScreen() {
-  useDocumentMeta('Zona fuera del mapa', 'Esta página no existe en el portafolio de Mario Mateos.')
+  useDocumentMeta('Zona fuera del mapa', 'Esta página no existe en el portafolio de Mario Mateos.', { noindex: true })
   return (
     <Screen className="lost-screen" label="Página no encontrada">
       <div className="lost">
