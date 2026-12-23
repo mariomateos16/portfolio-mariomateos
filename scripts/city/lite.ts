@@ -3,7 +3,7 @@
  * manzanas y reservas junto a las misiones), adelgazada para móviles y equipos modestos.
  * Se obtiene de la salida completa, así que es igual de determinista.
  *
- * - Sin árboles ni detalles de cubierta.
+ * - Sin árboles, detalles de cubierta ni mobiliario de los parques.
  * - Casas que se tocan, unidas en hileras; las sueltas muy pequeñas (< 30 u² = 120 m²), fuera.
  * - Contenedores fusionados en bloques por fila.
  * - Paso elevado sin marcas viales.
@@ -138,7 +138,8 @@ export function liteFiles(full: Record<string, string>): { files: Record<string,
   const containers: Feature[] = []
   for (const f of buildings.features) {
     const t = f.properties.t
-    if (t === 'roof') continue
+    // Sin detalles de cubierta ni mobiliario de los parques (bancos y farolas)
+    if (t === 'roof' || t === 'bench' || t === 'lamp' || t === 'lamp-head') continue
     if (t === 'house') houses.push(f)
     else if (t === 'container') containers.push(f)
     else kept.push(f)

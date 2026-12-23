@@ -213,6 +213,10 @@
   --map-lawn: #81bba6; /* segundo tono del césped (claros), muy cerca de --map-green */
   --map-tree-2: #5d9c7c; /* segundo tono de copa, algo más cálido que --map-tree */
   --map-path: #e8e2cf;
+  /* Mobiliario de la plazoleta de los parques: bancos de madera y farolas con la luz encendida */
+  --map-bench: #b48d68;
+  --map-lamp: #5b6678;
+  --map-lamp-light: #ffe2a0;
   --map-sand: #e6dcc0;
   --map-parking: #bec2ca;
   --map-stall: #eceef2;

@@ -5,7 +5,8 @@
  * - ningún edificio dentro del parque ni a menos de BUILDING_MARGIN de su borde;
  * - ninguna calle (de ninguna clase, salvo los senderos) cruza el parque;
  * - ningún árbol fuera del parque retraído TREE_INSET (no se salen ni tocan el bordillo);
- * - cada extremo de sendero acaba en una entrada (en el borde y con una calle delante) o en otro sendero.
+ * - cada extremo de sendero acaba en una entrada (en el borde y con una calle delante) o en otro sendero;
+ * - bancos y farolas, dentro del parque y sin pisar ningún sendero.
  *
  * El determinismo y el peso los comprueba scripts/city-check.mjs, que llama a esto.
  */
@@ -26,6 +27,9 @@ const PATH_JOIN = 1.2
 /** El rótulo de un parque: a esto de su centro como mucho y a esto de su borde como poco (u). */
 const LABEL_CENTRE = 25
 const LABEL_EDGE = 20
+/** Mobiliario de la plazoleta: no cuenta como edificio, pero no puede pisar un sendero (medio ancho, u). */
+const FURNITURE = new Set(['bench', 'lamp', 'lamp-head'])
+const PATH_HALF = 0.6
 
 /** Centros de los parques (los mismos antes y después del cambio): dan nombre a cada polígono. */
 export const PARK_NAMES: { id: string; at: Pair; keep?: Pair; label?: string }[] = [
@@ -74,6 +78,8 @@ export interface ParkReport {
   trees: number
   paths: number
   danglingEnds: number
+  benches: number
+  lamps: number
   failures: string[]
 }
 
@@ -106,7 +112,7 @@ export function checkParks(files: { base: string; roads: string; buildings: stri
     const park: MultiPolygon = union(...(groups.get(id) ?? []))
     const failures: string[] = []
     if (park.length === 0) {
-      reports.push({ id, areaM2: 0, pieces: 0, buildings: 0, streets: [], treesOutside: 0, trees: 0, paths: 0, danglingEnds: 0, failures: ['no hay parque'] })
+      reports.push({ id, areaM2: 0, pieces: 0, buildings: 0, streets: [], treesOutside: 0, trees: 0, paths: 0, danglingEnds: 0, benches: 0, lamps: 0, failures: ['no hay parque'] })
       continue
     }
     const box = bboxOf(park.flatMap((p) => p[0]))
@@ -117,6 +123,7 @@ export function checkParks(files: { base: string; roads: string; buildings: stri
     // Edificios dentro o a menos del margen
     let touching = 0
     for (const b of buildings) {
+      if (FURNITURE.has(b.t)) continue
       for (const poly of b.polys) {
         if (!boxesOverlap(bboxOf(poly[0]), box, BUILDING_MARGIN + 1)) continue
         if (intersection(poly, near).length > 0) {
@@ -172,6 +179,13 @@ export function checkParks(files: { base: string; roads: string; buildings: stri
     })
     if (dangling) failures.push(`${dangling} extremo(s) de sendero sin entrada ni cruce`)
 
+    // Mobiliario (bancos y farolas): todo dentro del césped y ninguna pieza encima de un sendero
+    const pieces = buildings.filter((b) => FURNITURE.has(b.t) && b.polys.some((poly) => poly[0].some((p) => pointInMulti(p, near))))
+    const misplaced = pieces.filter((b) =>
+      b.polys.some((poly) => poly[0].some((p) => !pointInMulti(p, park) || paths.some((l) => distToPolyline(p, l) < PATH_HALF + 0.1))),
+    ).length
+    if (misplaced) failures.push(`${misplaced} pieza(s) de mobiliario fuera del parque o sobre un sendero`)
+
     reports.push({
       id,
       areaM2: Math.round(multiArea(park) * 4),
@@ -182,6 +196,8 @@ export function checkParks(files: { base: string; roads: string; buildings: stri
       trees: inPark.length,
       paths: paths.length,
       danglingEnds: dangling,
+      benches: pieces.filter((b) => b.t === 'bench').length,
+      lamps: pieces.filter((b) => b.t === 'lamp').length,
       failures,
     })
   }

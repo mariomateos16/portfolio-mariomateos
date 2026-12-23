@@ -240,6 +240,10 @@ const PARK_SALT = 0x5eed9a4c
 const PARK_CURB = 1.5
 /** Radio de las esquinas redondeadas del parque (u). */
 const PARK_CORNER = 5
+/** Radio de la plazoleta donde se juntan los senderos (u): 13 m, con sitio para bancos. */
+const PLAZA_R = 6.5
+/** Largo de un banco (u): algo más que uno real (2,2 u = 4,4 m) para que se lea de cerca. */
+const BENCH_LEN = 2.2
 
 /* ================================================================== */
 /* Generación                                                          */
@@ -995,7 +999,10 @@ export function generateCity(seed = DEFAULT_SEED): { files: CityFiles; stats: Ci
       }
     }
     for (const path of paths) roads.push(line({ c: 'path' }, path))
-    if (paths.length >= 2) base.push(feature({ k: 'park-plaza' }, [[ellipse(hub[0], hub[1], 4.5, 4.5, 20)]]))
+    if (paths.length >= 2) {
+      base.push(feature({ k: 'park-plaza' }, [[ellipse(hub[0], hub[1], PLAZA_R, PLAZA_R, 28)]]))
+      plazaFurniture(hub, paths, (p) => inside(p, 2) && !blocked(p, 2) && !(cubeHere && dist(p, cube) < 4))
+    }
 
     // Césped en dos tonos: manchas algo más claras (claros sin apenas árboles)
     const lawnArea = difference(grass, bufferLine(ring, 2))
@@ -1027,12 +1034,75 @@ export function generateCity(seed = DEFAULT_SEED): { files: CityFiles; stats: Ci
       const weight = (0.12 + 0.88 * pull) * (clearings.some((b) => pointInRing(p, b)) ? 0.2 : 1)
       if (r.next() > weight) continue
       if (!inside(p, TREE_INSET) || blocked(p, 3) || paths.some((l) => distToPolyline(p, l) < 3.4)) continue
-      if (dist(p, hub) < 8 || (cubeHere && dist(p, cube) < 9) || tooClose(p)) continue
+      if (dist(p, hub) < PLAZA_R + 3.5 || (cubeHere && dist(p, cube) < 9) || tooClose(p)) continue
       const grove = centers.reduce((a, b) => (dist(p, a.at) <= dist(p, b.at) ? a : b), centers[0])
       const props: Props = { t: 'tree', s: round1(Math.max(0.7, Math.min(1.5, 0.75 + 0.7 * pull + r.range(-0.1, 0.1)))) }
       if (r.chance(grove?.dark ? 0.45 : 0.12)) props.v = 1
       trees.push(point(props, p))
       placed.push(p)
+    }
+  }
+
+  /**
+   * Bancos y farolas de la plazoleta (sin azar: salen de la forma de los senderos). Los bancos, en
+   * el borde interior de la plazoleta, mirando al centro y en los huecos entre senderos; una farola
+   * en el césped junto a la boca de cada sendero. Son piezas de `buildings` con tipo propio
+   * (bench, lamp, lamp-head): el estilo las extruye a escala real solo de cerca y la ligera las quita.
+   */
+  function plazaFurniture(hub: Pair, paths: Pair[][], free: (p: Pair) => boolean) {
+    const polar = (angle: number, radius: number): Pair => [hub[0] + Math.cos(angle) * radius, hub[1] + Math.sin(angle) * radius]
+    const clearOfPaths = (p: Pair, gap: number) => paths.every((l) => distToPolyline(p, l) >= gap)
+    // Ángulo por el que entra cada sendero en la plazoleta (donde cruza su borde)
+    const arrivals = paths
+      .map((path) => {
+        for (let i = path.length - 1; i > 0; i--) {
+          const a = path[i - 1]
+          const b = path[i]
+          const da = dist(a, hub)
+          const db = dist(b, hub)
+          if (da >= PLAZA_R && db < PLAZA_R) {
+            const t = (da - PLAZA_R) / (da - db)
+            return Math.atan2(a[1] + (b[1] - a[1]) * t - hub[1], a[0] + (b[0] - a[0]) * t - hub[0])
+          }
+        }
+        return null
+      })
+      .filter((a): a is number => a !== null)
+      .sort((a, b) => a - b)
+    if (arrivals.length < 2) return
+
+    // Bancos: en cada hueco entre dos senderos, uno o dos, centrados en el hueco
+    const benchR = PLAZA_R - 1.3
+    const pathHalf = 1.4 / benchR // medio sendero y algo de aire, en radianes
+    const benchHalf = BENCH_LEN / 2 / benchR
+    const step = (BENCH_LEN + 1.6) / benchR
+    arrivals.forEach((from, i) => {
+      const to = i + 1 < arrivals.length ? arrivals[i + 1] : arrivals[0] + Math.PI * 2
+      const usable = to - from - 2 * (pathHalf + benchHalf)
+      if (usable < 0) return
+      const count = Math.min(2, 1 + Math.floor(usable / step))
+      const middle = (from + to) / 2
+      for (let k = 0; k < count; k++) {
+        const angle = middle + (k - (count - 1) / 2) * step
+        const at = polar(angle, benchR)
+        if (!clearOfPaths(at, 1.8)) continue
+        buildings.push(feature({ t: 'bench', h: 0.9 }, [rect(at[0], at[1], BENCH_LEN, 0.7, angle + Math.PI / 2)]))
+      }
+    })
+
+    // Farolas: en el césped, a la derecha de cada boca de sendero (vista desde la plazoleta)
+    // (si dos senderos llegan juntos, comparten farola: nunca dos a menos de 4 u)
+    const lampR = PLAZA_R + 1.1
+    const lamps: Pair[] = []
+    for (const angle of arrivals) {
+      for (const side of [1, -1]) {
+        const at = polar(angle + (side * 2.4) / lampR, lampR)
+        if (!free(at) || !clearOfPaths(at, 1.2) || lamps.some((l) => dist(l, at) < 4)) continue
+        lamps.push(at)
+        buildings.push(feature({ t: 'lamp', h: 4.5 }, [rect(at[0], at[1], 0.4, 0.4)]))
+        buildings.push(feature({ t: 'lamp-head', h: 5.1, b: 4.5 }, [rect(at[0], at[1], 1, 1)]))
+        break
+      }
     }
   }
 

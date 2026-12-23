@@ -104,10 +104,33 @@ fase 1 (es parte de `buildBlock`), aunque el mensaje de la fase 2 la menciona.
   (1904 → 1903 m), por el cambio de calles junto a los parques.
 - **Pines, coordenadas del mundo, HUD, guardado, modo rápido, sonidos y coleccionables**: sin
   cambios en el código. El cubo y el helipuerto siguen en sus coordenadas.
-- **Peso**: ciudad ligera 80,1 KB gzip (+1,5 %; máximo 86,9). Árboles 703 (antes 863).
+- **Peso**: ciudad ligera 80,0 KB gzip (+1,4 %; máximo 86,9). Árboles 703 (antes 863).
 - **Lighthouse**: ver `docs/comparativa-parques.md`. Sin regresión medible.
 
-## 7. Pendiente
+## 7. Bancos y farolas en la plazoleta (ronda posterior)
+
+- La plazoleta pasa de 4,5 a 6,5 u de radio (13 m) para que quepan; los árboles se apartan
+  10 u de su centro (antes 8).
+- **Bancos** (2,2 × 0,7 u, 0,9 m): en el borde interior de la plazoleta, mirando al centro, uno o
+  dos por cada hueco entre senderos. Nunca a menos de 1,8 u de un sendero.
+- **Farolas** (poste de 4,5 m y luz cálida encima): una en el césped junto a la boca de cada
+  sendero; si dos senderos llegan juntos, comparten farola (nunca dos a menos de 4 u).
+- Sin azar: salen de la forma de los senderos, así que no cambian ningún sorteo. Lo que sí cambia
+  es el número de tiradas de árboles del primer parque (por la nueva distancia a la plazoleta), y
+  eso curva un poco distinto los senderos de los otros dos. El grafo de calles y las rutas no
+  cambian.
+- Van en `buildings` con tipo propio (`bench`, `lamp`, `lamp-head`) y se dibujan en una capa
+  `park-furniture` desde zoom 16, a altura real ×1,5 (sin el muro mínimo de los edificios). Reusan
+  el programa de extrusión de los edificios (color por dato), así que no añaden programas de WebGL.
+  Colores nuevos en `tokens.css`: `--map-bench`, `--map-lamp`, `--map-lamp-light`.
+- La calidad ligera no los lleva (como los tejados y los árboles): su peso no cambia.
+- `city:check` no los cuenta como edificios, pero comprueba que estén dentro del parque y que
+  ninguna pieza pise un sendero. Resultado: Caché 4 bancos y 5 farolas; central 6 y 3;
+  suroeste 4 y 3.
+- `node scripts/park-shots.mjs <carpeta> --plazoleta` saca un primer plano (zoom 19,2, inclinado)
+  de cada plazoleta: `docs/capturas-parques/despues/*-plazoleta.jpg`.
+
+## 8. Pendiente
 
 - Las referencias visuales 08–10 del encargo no estaban en el repositorio; si existen, conviene
   revisar las capturas «después» contra ellas.

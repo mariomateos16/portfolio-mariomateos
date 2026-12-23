@@ -7,7 +7,7 @@ import type { ExpressionSpecification, LayerSpecification, StyleSpecification } 
 /** Tokens que usa el estilo (sin el prefijo --map-). */
 const TOKENS = [
   'deep', 'mid', 'shallow', 'foam', 'pond', 'street', 'street-edge', 'ground', 'cbd', 'commercial', 'industrial', 'plaza',
-  'highway', 'highway-edge', 'highway-mark', 'median', 'shadow', 'green', 'tree', 'tree-2', 'park-curb', 'hedge', 'lawn', 'path', 'sand', 'parking', 'stall',
+  'highway', 'highway-edge', 'highway-mark', 'median', 'shadow', 'green', 'tree', 'tree-2', 'park-curb', 'hedge', 'lawn', 'path', 'bench', 'lamp', 'lamp-light', 'sand', 'parking', 'stall',
   'pier', 'quay', 'pitch', 'track', 'mark',
   'b-house', 'b-block', 'b-corner', 'b-tower', 'b-podium', 'b-shop', 'b-industrial', 'b-industrial-2', 'b-industrial-3', 'b-landmark', 'b-roof', 'b-boat',
   'b-ship', 'b-crane', 'c-0', 'c-1', 'c-2', 'c-3', 'c-4',
@@ -111,6 +111,9 @@ export function buildCityStyle(sources: CitySources, c: MapColors, lite = false)
     'boat', c['b-boat'],
     'ship', c['b-ship'],
     'crane', c['b-crane'],
+    'bench', c.bench,
+    'lamp', c.lamp,
+    'lamp-head', c['lamp-light'],
     'container', ['match', ['get', 'n'], 0, c['c-0'], 1, c['c-1'], 2, c['c-2'], 3, c['c-3'], c['c-4']],
     c['b-block'],
   ]
@@ -160,10 +163,13 @@ export function buildCityStyle(sources: CitySources, c: MapColors, lite = false)
   const harbourTypes = btype('boat', 'ship', 'container', 'crane')
   const harbourHeight: ExpressionSpecification = ['+', 1, ['*', EXAGGERATION, ['get', 'h']]]
   const harbourBase: ExpressionSpecification = ['*', EXAGGERATION, ['coalesce', ['get', 'b'], 0]]
+  // Bancos y farolas de los parques: altura real (sin el muro mínimo de los edificios), solo de cerca
+  const furnitureTypes = btype('bench', 'lamp', 'lamp-head')
   const fullBuildings: LayerSpecification[] = [
-    extrusion('buildings', ['!', btype('roof', 'boat', 'ship', 'container', 'crane')], height, base),
+    extrusion('buildings', ['!', btype('roof', 'boat', 'ship', 'container', 'crane', 'bench', 'lamp', 'lamp-head')], height, base),
     extrusion('harbour', harbourTypes, harbourHeight, harbourBase, 13.8),
     extrusion('roof-details', btype('roof'), scaled('h'), scaled('b'), 16),
+    extrusion('park-furniture', furnitureTypes, ['*', EXAGGERATION, ['get', 'h']], ['*', EXAGGERATION, ['coalesce', ['get', 'b'], 0]], 16),
   ]
   // Ligera: de lejos solo se extruye lo alto; lo bajo y el puerto, planos con su color (siguen distinguiéndose).
   const low: ExpressionSpecification = ['<', ['coalesce', ['get', 'h'], 0], LITE_TALL]

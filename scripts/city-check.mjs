@@ -1,11 +1,11 @@
 /**
- * npm run city:check â€” Comprueba la ciudad versionada (src/map/data/) sin escribir nada:
+ * npm run city:check — Comprueba la ciudad versionada (src/map/data/) sin escribir nada:
  *  1. determinismo: dos ejecuciones con la misma semilla dan el mismo sha256 (completa y ligera);
  *  2. los archivos versionados son los que da la semilla (completa y ligera);
  *  3. parques (scripts/city/check.ts): sin edificios encima ni pegados, sin calles que los crucen,
- *     Ã¡rboles dentro del parque retraÃ­do y senderos que nacen en entradas o en otros senderos;
- *  4. presupuesto: peso gzip de la ligera y nÃºmero de elementos que dibuja el mapa.
- * Sale con cÃ³digo 1 si algo falla. Con --json escribe el informe en la salida estÃ¡ndar.
+ *     árboles dentro del parque retraído y senderos que nacen en entradas o en otros senderos;
+ *  4. presupuesto: peso gzip de la ligera y número de elementos que dibuja el mapa.
+ * Sale con código 1 si algo falla. Con --json escribe el informe en la salida estándar.
  */
 import { createHash } from 'node:crypto'
 import { gzipSync } from 'node:zlib'
@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url'
 import { createServer } from 'vite'
 
 // Presupuesto (docs/decisiones-parques.md): la ligera era de 79,0 KB gzip y la completa dibujaba
-// 1 959 Ã¡rboles; ninguna de las dos puede crecer mÃ¡s de un 10 %.
+// 1 959 árboles; ninguna de las dos puede crecer más de un 10 %.
 const LITE_GZIP_BUDGET_KB = 79.0 * 1.1
 const TREES_BUDGET = Math.round(863 * 1.1)
 
@@ -53,7 +53,7 @@ try {
   const liteHash = hashOf(lite)
   if (fullHash !== hashOf(fullAgain)) problems.push('la ciudad completa no es determinista')
   if (liteHash !== hashOf(liteAgain)) problems.push('la ciudad ligera no es determinista')
-  log(`Semilla ${DEFAULT_SEED} Â· completa sha256 ${fullHash.slice(0, 16)}â€¦ Â· ligera ${liteHash.slice(0, 16)}â€¦ (2 ejecuciones iguales)`)
+  log(`Semilla ${DEFAULT_SEED} · completa sha256 ${fullHash.slice(0, 16)}… · ligera ${liteHash.slice(0, 16)}… (2 ejecuciones iguales)`)
   const disk = {}
   for (const [name, text] of Object.entries({ ...full, ...lite })) {
     disk[name] = await readFile(join(dataDir, name), 'utf8').catch(() => '')
@@ -65,14 +65,14 @@ try {
     alta: checkParks({ base: disk['base.geojson'], roads: disk['roads.geojson'], buildings: disk['buildings.geojson'], trees: disk['trees.geojson'] }),
     ligera: checkParks({ base: disk['lite/base.json'], roads: disk['lite/roads.json'], buildings: disk['lite/buildings.json'] }),
   }
-  log(`\nParques (margen de edificios ${BUILDING_MARGIN} u, Ã¡rboles a ${TREE_INSET} u del borde; 1 u = 2 m)`)
+  log(`\nParques (margen de edificios ${BUILDING_MARGIN} u, árboles a ${TREE_INSET} u del borde; 1 u = 2 m)`)
   for (const [quality, list] of Object.entries(reports)) {
     for (const r of list) {
-      const status = r.failures.length ? `âœ— ${r.failures.join(' Â· ')}` : 'âœ“'
+      const status = r.failures.length ? `✗ ${r.failures.join(' · ')}` : '✓'
       log(
-        `  ${quality.padEnd(6)} ${r.id.padEnd(16)} ${String(r.areaM2).padStart(6)} mÂ² Â· ${r.pieces} trozo(s) Â· ${r.buildings} edif. Â· calles: ${r.streets.join(', ') || 'â€”'} Â· ${r.trees} Ã¡rboles Â· ${r.paths} senderos  ${status}`,
+        `  ${quality.padEnd(6)} ${r.id.padEnd(16)} ${String(r.areaM2).padStart(6)} m² · ${r.pieces} trozo(s) · ${r.buildings} edif. · calles: ${r.streets.join(', ') || '—'} · ${r.trees} árboles · ${r.paths} senderos · ${r.benches} bancos · ${r.lamps} farolas  ${status}`,
       )
-      for (const f of r.failures) problems.push(`${quality} Â· ${r.id}: ${f}`)
+      for (const f of r.failures) problems.push(`${quality} · ${r.id}: ${f}`)
     }
   }
 
@@ -81,13 +81,13 @@ try {
   for (const text of Object.values(lite)) liteGzip += gzipSync(text, { level: 9 }).length
   const liteKb = liteGzip / 1024
   const trees = JSON.parse(full['trees.geojson']).features.length
-  log(`\nPresupuesto: ligera ${liteKb.toFixed(1)} KB gzip (mÃ¡x. ${LITE_GZIP_BUDGET_KB.toFixed(1)}) Â· ${trees} Ã¡rboles (mÃ¡x. ${TREES_BUDGET})`)
-  if (liteKb > LITE_GZIP_BUDGET_KB) problems.push(`la ligera pesa ${liteKb.toFixed(1)} KB gzip (mÃ¡x. ${LITE_GZIP_BUDGET_KB.toFixed(1)})`)
-  if (trees > TREES_BUDGET) problems.push(`${trees} Ã¡rboles (mÃ¡x. ${TREES_BUDGET})`)
+  log(`\nPresupuesto: ligera ${liteKb.toFixed(1)} KB gzip (máx. ${LITE_GZIP_BUDGET_KB.toFixed(1)}) · ${trees} árboles (máx. ${TREES_BUDGET})`)
+  if (liteKb > LITE_GZIP_BUDGET_KB) problems.push(`la ligera pesa ${liteKb.toFixed(1)} KB gzip (máx. ${LITE_GZIP_BUDGET_KB.toFixed(1)})`)
+  if (trees > TREES_BUDGET) problems.push(`${trees} árboles (máx. ${TREES_BUDGET})`)
 
   if (asJson) console.log(JSON.stringify({ fullHash, liteHash, liteKb, trees, reports, problems }, null, 2))
-  else if (problems.length) console.error(`\nâœ— ${problems.length} problema(s):\n  - ${problems.join('\n  - ')}`)
-  else console.log('\nâœ“ Todo en orden.')
+  else if (problems.length) console.error(`\n✗ ${problems.length} problema(s):\n  - ${problems.join('\n  - ')}`)
+  else console.log('\n✓ Todo en orden.')
 } finally {
   await server.close()
 }

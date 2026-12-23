@@ -14,7 +14,7 @@ Columnas en calidad alta; la ligera está debajo de cada parque. Archivos en `do
 | Suroeste, antes | 88 071 m² | 2 | 16 | avenida y una calle | 25 de 259 | 4 de 8 |
 | Suroeste, después | 29 897 m² | 1 | 0 | — | 0 de 93 | 0 de 3 |
 
-Determinista en las dos calidades. Ciudad ligera 78,9 → 80,1 KB gzip (máx. 86,9). Árboles 863 → 703.
+Determinista en las dos calidades. Ciudad ligera 78,9 → 80,0 KB gzip (máx. 86,9). Árboles 863 → 703.
 
 ## Lighthouse `/mapa`
 
@@ -78,6 +78,14 @@ Calidad ligera:
 | General (zoom 15,2) | ![antes](capturas-parques/antes/parque-suroeste-general-ligera.jpg) | ![después](capturas-parques/despues/parque-suroeste-general-ligera.jpg) |
 | Medio (zoom 16,3) | ![antes](capturas-parques/antes/parque-suroeste-medio-ligera.jpg) | ![después](capturas-parques/despues/parque-suroeste-medio-ligera.jpg) |
 | Cercano inclinado (zoom 17,3, 50°) | ![antes](capturas-parques/antes/parque-suroeste-cercano-ligera.jpg) | ![después](capturas-parques/despues/parque-suroeste-cercano-ligera.jpg) |
+
+## Plazoletas: bancos y farolas
+
+Primer plano (zoom 19,2, inclinado 55°) de la plazoleta de cada parque, en calidad alta.
+
+| Parque Caché | Parque central | Parque del suroeste |
+|---|---|---|
+| ![Caché](capturas-parques/despues/parque-cache-plazoleta.jpg) | ![central](capturas-parques/despues/parque-central-plazoleta.jpg) | ![suroeste](capturas-parques/despues/parque-suroeste-plazoleta.jpg) |
 
 ## Vista previa
 
