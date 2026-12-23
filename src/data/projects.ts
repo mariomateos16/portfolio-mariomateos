@@ -59,10 +59,14 @@ export const projects: Project[] = [
     },
   },
   {
-    title: 'App Móvil Fubtolistas',
+    title: 'Álbum de LaLiga',
+    // Antes «App Móvil Fubtolistas»: se conserva su identificador para no perder el progreso guardado.
+    slug: 'app-movil-fubtolistas',
     image: img(appFutbolistas800, appFutbolistas1600, 1600, 1000),
+    // Montaje centrado (dos móviles): en la tarjeta ancha también se ancla al centro.
+    imagePosition: '50% 50%',
     description:
-      'Un aplicación web móvil hecha con Ionic Angular el cuál puedes ver las estadísticas completas de algunos jugadores de La Liga Española que están almacenados en una base de datos que es Firebase, con la posibilidad de modificar algún registro para tener al jugador totalmente actualizado.',
+      'Aplicación móvil hecha con Ionic y Angular: un álbum de cromos de LaLiga con los futbolistas de cada equipo, sus goles, asistencias y datos, de la temporada actual y de las cuatro anteriores. Incluye una sección de la liga con los máximos goleadores y asistentes y los últimos campeones. Los futbolistas se guardan en Firebase y se pueden añadir, editar (también su foto) y borrar.',
     tags: ['Ionic', 'Angular', 'Firebase'],
     demoUrl: 'https://app-futbolistasbbva-mariomateosweb.netlify.app/',
     repoUrl: 'https://github.com/mariomateos16/AppFutbolistas',

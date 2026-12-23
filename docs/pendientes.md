@@ -21,7 +21,7 @@ una etiqueta rosa **TODO**.
 ## Erratas heredadas (sin corregir a propósito)
 
 El contenido de `src/data` no se reescribe sin permiso. Siguen como estaban en el original:
-"Apliaciones", "Fubtolistas", "Un aplicación", "Aplicacion". Corregirlas es cambiar el texto en
+"Apliaciones" y "Aplicacion" ("Fubtolistas" y "Un aplicación" se corrigieron al renombrar el proyecto a «Álbum de LaLiga», a petición del usuario). Corregirlas es cambiar el texto en
 `src/data/projects.ts`: el juego y el Modo rápido lo leen de ahí.
 
 ## Publicación
