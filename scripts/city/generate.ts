@@ -38,6 +38,7 @@ import {
   rect,
   ringCentroid,
   rotate,
+  roundCorners,
   segmentIntersection,
   union,
 } from './geometry'
@@ -59,6 +60,34 @@ interface Feature {
   type: 'Feature'
   properties: Props
   geometry: Geometry
+}
+
+/** Dónde escribe una manzana (la ciudad o, al repetir tiradas en vacío, un cajón que se tira). */
+interface Out {
+  base: Feature[]
+  roads: Feature[]
+  buildings: Feature[]
+  trees: Feature[]
+  byType: Record<string, number>
+}
+const scratchOut = (): Out => ({ base: [], roads: [], buildings: [], trees: [], byType: {} })
+const noPark = () => false
+
+function addBuildingTo(out: Out, type: BuildingType, poly: Polygon, height: number, extra: Props = {}) {
+  if (poly[0].length < 4 || polygonArea(poly) < 1) return
+  out.byType[type] = (out.byType[type] ?? 0) + 1
+  out.buildings.push(feature({ t: type, h: Math.round(height * 10) / 10, ...extra }, [poly]))
+}
+
+/** Un parque ya elegido: manzanas de la cuadrícula unidas (sin redondear todavía). */
+interface Park {
+  spec: ParkSpec
+  raw: Polygon
+  /** Celdas `i,j` de la cuadrícula de su barrio que ocupa. */
+  cells: Set<string>
+  /** Zona donde no se trazan las calles de la cuadrícula (las que había entre sus manzanas). */
+  streetCut: MultiPolygon
+  box: Box
 }
 
 /** Tipos de edificio (propiedad `t`). Los colores están en tokens.css (--map-b-*). */
@@ -164,6 +193,10 @@ interface Special {
   kind: 'park' | 'stadium' | 'mall' | 'hospital' | 'school' | 'yard'
   poly: Polygon
 }
+/**
+ * Los rectángulos `park` ya no se dibujan: son la zona donde antes se estampaba cada parque. Sirven
+ * para elegir sus manzanas (PARKS) y para repetir las tiradas del azar de entonces (ver PARK_SALT).
+ */
 const SPECIALS: Special[] = [
   { id: 'parque-cache', kind: 'park', poly: rect(1465, 140, 180, 112, deg(-10)) },
   { id: 'parque-central', kind: 'park', poly: rect(712, 652, 116, 104) },
@@ -174,6 +207,35 @@ const SPECIALS: Special[] = [
   { id: 'colegio', kind: 'school', poly: rect(300, 220, 94, 72, deg(14)) },
   { id: 'patio-contenedores', kind: 'yard', poly: rect(1210, 840, 170, 70) },
 ]
+
+/**
+ * Parques (docs/decisiones-parques.md): nacen de la cuadrícula de su barrio. Son las manzanas de
+ * `district` cuyo centro cae en la zona del parque antiguo (el rectángulo `park` de SPECIALS con el
+ * mismo id), unidas por las calles que hay entre ellas, que desaparecen. Su borde es el de las
+ * manzanas: siempre da a una calle (o al paseo de la costa).
+ */
+interface ParkSpec {
+  id: string
+  district: string
+  /** Punto que debe quedar dentro (el coleccionable escondido en el parque). */
+  keep?: Pair
+  pond?: boolean
+  /** Helipuerto: donde estaba, si cabe; si no, en el sitio libre más cercano. */
+  helipad?: Pair
+}
+const PARKS: ParkSpec[] = [
+  { id: 'parque-cache', district: 'stack', helipad: [1513, 126] },
+  { id: 'parque-central', district: 'deploy', pond: true },
+  { id: 'parque-suroeste', district: 'mensaje', keep: [MAP_CUBE.x, MAP_CUBE.y] },
+]
+/**
+ * Semilla aparte para todo lo nuevo de los parques y de sus manzanas vecinas. La secuencia principal
+ * se consume exactamente como antes (se repiten en vacío las tiradas de las manzanas y parques de
+ * entonces), así que el resto de la ciudad (calles, edificios, puerto) sale idéntico byte a byte.
+ */
+const PARK_SALT = 0x5eed9a4c
+/** Radio de las esquinas redondeadas del parque (u). */
+const PARK_CORNER = 5
 
 /* ================================================================== */
 /* Generación                                                          */
@@ -278,46 +340,57 @@ export function generateCity(seed = DEFAULT_SEED): { files: CityFiles; stats: Ci
   const isReserved = (poly: Polygon, pad = 2) =>
     reserves.some((reserve) => poly[0].some((p) => dist(p, reserve.at) < reserve.r + pad) || pointInPolygon(reserve.at, poly))
 
-  /* ---------- Superbloques (parques y edificios singulares) ---------- */
+  /* ---------- Superbloques (edificios singulares) y zonas de los parques antiguos ---------- */
   const specials = SPECIALS.map((special) => ({ ...special, area: difference(intersection(special.poly, landInset), ...bigRoads) }))
-  const specialsArea = union(...specials.map((special) => special.area))
+  // Los de antes, parques incluidos: solo para repetir en vacío las tiradas del azar (PARK_SALT)
+  const legacySpecialsArea = union(...specials.map((special) => special.area))
+  const specialsArea = union(...specials.filter((special) => special.kind !== 'park').map((special) => special.area))
+  const legacyParkBoxes = specials.filter((special) => special.kind === 'park').map((special) => bboxOf(special.poly[0]))
+  const parkRng = createRng((seed ^ PARK_SALT) >>> 0)
 
   /* ---------- Calles de borde entre distritos ---------- */
-  const boundaryArea = difference(landInset, specialsArea, roundaboutDisc)
-  const edgeKeys = new Set<string>()
-  const boundaryLines: Pair[][] = []
-  for (const district of DISTRICTS) {
-    const ring = district.poly
-    for (let i = 0; i < ring.length; i++) {
-      const a = ring[i]
-      const b = ring[(i + 1) % ring.length]
-      const key = [a.join(','), b.join(',')].sort().join('|')
-      if (edgeKeys.has(key)) continue
-      edgeKeys.add(key)
-      for (const [p0, p1] of clipSegment(a, b, boundaryArea)) {
-        if (dist(p0, p1) < 10) continue
-        boundaryLines.push([p0, p1])
+  // Los parques nacen dentro de un barrio: ninguna calle de borde los cruza.
+  const boundaryLinesAvoiding = (blocked: MultiPolygon) => {
+    const boundaryArea = difference(landInset, blocked, roundaboutDisc)
+    const edgeKeys = new Set<string>()
+    const lines: Pair[][] = []
+    for (const district of DISTRICTS) {
+      const ring = district.poly
+      for (let i = 0; i < ring.length; i++) {
+        const a = ring[i]
+        const b = ring[(i + 1) % ring.length]
+        const key = [a.join(','), b.join(',')].sort().join('|')
+        if (edgeKeys.has(key)) continue
+        edgeKeys.add(key)
+        for (const [p0, p1] of clipSegment(a, b, boundaryArea)) {
+          if (dist(p0, p1) < 10) continue
+          lines.push([p0, p1])
+        }
       }
     }
+    return lines
   }
+  const boundaryLines = boundaryLinesAvoiding(specialsArea)
   for (const boundary of boundaryLines) {
     roads.push(line({ c: 'st' }, boundary))
     graphLines.push(boundary)
   }
-  const boundaryBuffer = union(...boundaryLines.map((l) => bufferLine(l, BOUNDARY_HALF + 0.6)))
+  const bufferBoundary = (lines: Pair[][]) => union(...lines.map((l) => bufferLine(l, BOUNDARY_HALF + 0.6)))
+  const boundaryBuffer = bufferBoundary(boundaryLines)
 
   /* ---------- Distritos: cuadrículas, manzanas y parcelas ---------- */
   // Las calles de borde y las avenidas son multipolígonos enormes: se trocean por cajas para
   // que cada celda solo reste lo que la toca.
   const tiles = tileClips([...bigRoads, boundaryBuffer, specialsArea, roundaboutDisc])
+  const legacyTiles = tileClips([...bigRoads, bufferBoundary(boundaryLinesAvoiding(legacySpecialsArea)), legacySpecialsArea, roundaboutDisc])
 
   let blockCount = 0
   const byType: Record<string, number> = {}
-  const addBuilding = (type: BuildingType, poly: Polygon, height: number, extra: Props = {}) => {
-    if (poly[0].length < 4 || polygonArea(poly) < 1) return
-    byType[type] = (byType[type] ?? 0) + 1
-    buildings.push(feature({ t: type, h: Math.round(height * 10) / 10, ...extra }, [poly]))
-  }
+  const out: Out = { base, roads, buildings, trees, byType }
+  const addBuilding = (type: BuildingType, poly: Polygon, height: number, extra: Props = {}) => addBuildingTo(out, type, poly, height, extra)
+  const parks: Park[] = []
+  /** ¿Da este punto a un parque? (manzanas vecinas: frente de parque, algo más bajo) */
+  const facesPark = (p: Pair) => parks.some((park) => pointInPolygon(p, park.raw) || distToPolyline(p, park.raw[0]) < 30)
 
   for (const district of DISTRICTS) {
     const area = intersection([closeRing([...district.poly])], landInset)
@@ -333,7 +406,25 @@ export function generateCity(seed = DEFAULT_SEED): { files: CityFiles; stats: Ci
     const local = bboxOf(area.flatMap((poly) => poly[0]).map(toLocal))
     const xs = gridLines(local.x0, local.x1, district.sx, rng)
     const ys = gridLines(local.y0, local.y1, district.sy, rng)
-    const streetArea = difference(area, specialsArea, roundaboutDisc)
+    const localRect = (x0: number, y0: number, x1: number, y1: number): Polygon => [
+      closeRing(
+        (
+          [
+            [x0, y0],
+            [x1, y0],
+            [x1, y1],
+            [x0, y1],
+          ] as Pair[]
+        ).map(toWorld),
+      ),
+    ]
+    // Parques de este barrio: antes de trazar las calles, porque las de dentro no se trazan
+    const mine = PARKS.filter((spec) => spec.district === district.id)
+      .map((spec) => selectPark(spec, area, xs, ys, localRect, toWorld))
+      .filter((park): park is Park => park !== null)
+    parks.push(...mine)
+    const parkCells = new Set(mine.flatMap((park) => [...park.cells]))
+    const streetArea = difference(area, specialsArea, roundaboutDisc, ...mine.map((park) => park.streetCut))
 
     // Calles de la cuadrícula
     const far = 4000
@@ -363,23 +454,142 @@ export function generateCity(seed = DEFAULT_SEED): { files: CityFiles; stats: Ci
         ]
         const cell: Polygon = [closeRing(cellLocal.map(toWorld))]
         const cellBox = bboxOf(cell[0])
-        let pieces = intersection(cell, area)
-        if (pieces.length === 0) continue
-        const clips = tiles.query(cellBox)
-        if (clips.length) pieces = difference(pieces, ...clips)
-        for (const piece of pieces) {
-          const pieceArea = polygonArea(piece)
-          if (pieceArea < 70) continue
-          blockCount++
-          const use = USE[district.style]
-          base.push(feature({ k: 'block', u: use }, [piece]))
-          buildBlock(piece, district, toLocal, toWorld)
+        const piecesWith = (clipTiles: typeof tiles) => {
+          const pieces = intersection(cell, area)
+          if (pieces.length === 0) return pieces
+          const clips = clipTiles.query(cellBox)
+          return clips.length ? difference(pieces, ...clips) : pieces
         }
+        const emit = (pieces: MultiPolygon, r: Rng, fronts: (p: Pair) => boolean) => {
+          for (const piece of pieces) {
+            if (polygonArea(piece) < 70) continue
+            blockCount++
+            base.push(feature({ k: 'block', u: USE[district.style] }, [piece]))
+            buildBlock(piece, district, toLocal, toWorld, r, out, fronts)
+          }
+        }
+        const nearPark = legacyParkBoxes.some((box) => boxesOverlap(box, cellBox, 6)) || mine.some((park) => boxesOverlap(park.box, cellBox, 8))
+        if (!nearPark) {
+          emit(piecesWith(legacyTiles), rng, noPark)
+          continue
+        }
+        // Junto a un parque: se repiten en vacío las tiradas de la manzana de antes y la de ahora
+        // (o el parque) sale de la semilla de los parques
+        for (const piece of piecesWith(legacyTiles)) if (polygonArea(piece) >= 70) buildBlock(piece, district, toLocal, toWorld, rng, scratchOut(), noPark)
+        if (parkCells.has(`${i},${j}`)) continue
+        emit(piecesWith(tiles), parkRng, facesPark)
       }
     }
   }
 
-  function buildBlock(piece: Polygon, district: District, toLocal: (p: Pair) => Pair, toWorld: (p: Pair) => Pair) {
+  /**
+   * Parque de un barrio: las manzanas enteras de su cuadrícula cuyo centro cae en la zona del parque
+   * antiguo, unidas por las calles que las separan (que desaparecen). Una manzana partida por una
+   * avenida o con una misión dentro no entra; tampoco se une por encima de una avenida.
+   */
+  function selectPark(spec: ParkSpec, area: MultiPolygon, xs: number[], ys: number[], localRect: (x0: number, y0: number, x1: number, y1: number) => Polygon, toWorld: (p: Pair) => Pair): Park | null {
+    const zone = SPECIALS.find((special) => special.id === spec.id)?.poly
+    if (!zone) return null
+    const SH = STREET_HALF
+    const solid = (poly: Polygon) => {
+      const clips = tiles.query(bboxOf(poly[0]))
+      const pieces = intersection(poly, area)
+      return clips.length ? difference(pieces, ...clips) : pieces
+    }
+    // Lo que queda de una franja entre manzanas (o de un cruce) si es sobre todo terreno libre; si la
+    // ocupa una avenida o una calle de borde, nada (no se une por encima)
+    const bridge = (poly: Polygon): MultiPolygon | null => {
+      const part = solid(poly)
+      return multiArea(part) >= polygonArea(poly) * 0.6 ? part : null
+    }
+    const withMission = (piece: Polygon) => reserves.some((r) => r.plaza && (pointInPolygon(r.at, piece) || piece[0].some((p) => dist(p, r.at) < r.r + 2)))
+
+    // Manzanas candidatas
+    const cand = new Map<string, Polygon>()
+    for (let i = 1; i < xs.length; i++) {
+      for (let j = 1; j < ys.length; j++) {
+        const cell = localRect(xs[i - 1] + SH, ys[j - 1] + SH, xs[i] - SH, ys[j] - SH)
+        const mid = toWorld([(xs[i - 1] + xs[i]) / 2, (ys[j - 1] + ys[j]) / 2])
+        if (!pointInPolygon(mid, zone) && !(spec.keep && pointInPolygon(spec.keep, cell))) continue
+        const pieces = solid(cell).filter((p) => polygonArea(p) >= 70)
+        if (pieces.length !== 1 || polygonArea(pieces[0]) < polygonArea(cell) * 0.5 || withMission(pieces[0])) continue
+        cand.set(`${i},${j}`, pieces[0])
+      }
+    }
+    // Uniones por las calles de la cuadrícula (si la calle entre las dos está entera)
+    const links = new Map<string, { part: MultiPolygon; cut: Polygon }>()
+    const linkKey = (a: string, b: string) => (a < b ? `${a}>${b}` : `${b}>${a}`)
+    for (const key of cand.keys()) {
+      const [i, j] = key.split(',').map(Number)
+      const right = `${i + 1},${j}`
+      if (cand.has(right)) {
+        const part = bridge(localRect(xs[i] - SH, ys[j - 1] + SH, xs[i] + SH, ys[j] - SH))
+        if (part) links.set(linkKey(key, right), { part, cut: localRect(xs[i] - SH - 0.2, ys[j - 1] + 0.5, xs[i] + SH + 0.2, ys[j] - 0.5) })
+      }
+      const down = `${i},${j + 1}`
+      if (cand.has(down)) {
+        const part = bridge(localRect(xs[i - 1] + SH, ys[j] - SH, xs[i] - SH, ys[j] + SH))
+        if (part) links.set(linkKey(key, down), { part, cut: localRect(xs[i - 1] + 0.5, ys[j] - SH - 0.2, xs[i] - 0.5, ys[j] + SH + 0.2) })
+      }
+    }
+    // Grupos unidos: el que guarda el punto obligatorio o, si no hay, el mayor
+    const seen = new Set<string>()
+    let best: string[] = []
+    let bestScore = -1
+    for (const start of cand.keys()) {
+      if (seen.has(start)) continue
+      const group: string[] = []
+      const stack = [start]
+      seen.add(start)
+      while (stack.length) {
+        const key = stack.pop() as string
+        group.push(key)
+        for (const other of cand.keys()) {
+          if (!seen.has(other) && links.has(linkKey(key, other))) {
+            seen.add(other)
+            stack.push(other)
+          }
+        }
+      }
+      const groupArea = group.reduce((sum, key) => sum + polygonArea(cand.get(key) as Polygon), 0)
+      const keeps = spec.keep ? group.some((key) => pointInPolygon(spec.keep as Pair, cand.get(key) as Polygon)) : false
+      const score = groupArea + (keeps ? 1e9 : 0)
+      if (score > bestScore) {
+        bestScore = score
+        best = group
+      }
+    }
+    if (best.length === 0) return null
+    best.sort()
+    const cells = new Set(best)
+    const parts: Polygon[] = best.map((key) => cand.get(key) as Polygon)
+    const cuts: Polygon[] = []
+    for (const [key, link] of [...links.entries()].sort(([a], [b]) => (a < b ? -1 : 1))) {
+      const [a, b] = key.split('>')
+      if (!cells.has(a) || !cells.has(b)) continue
+      parts.push(...link.part)
+      cuts.push(link.cut)
+    }
+    // Cruces interiores (cuatro manzanas del parque alrededor): también son parque
+    for (const key of best) {
+      const [i, j] = key.split(',').map(Number)
+      const quad = [key, `${i + 1},${j}`, `${i},${j + 1}`, `${i + 1},${j + 1}`]
+      if (!quad.every((k) => cells.has(k))) continue
+      const ring = [linkKey(quad[0], quad[1]), linkKey(quad[0], quad[2]), linkKey(quad[1], quad[3]), linkKey(quad[2], quad[3])]
+      if (!ring.every((k) => links.has(k))) continue
+      const square = bridge(localRect(xs[i] - SH, ys[j] - SH, xs[i] + SH, ys[j] + SH))
+      if (!square) continue
+      parts.push(...square)
+      cuts.push(localRect(xs[i] - SH - 0.2, ys[j] - SH - 0.2, xs[i] + SH + 0.2, ys[j] + SH + 0.2))
+    }
+    const merged = union(...parts)
+    if (merged.length === 0) return null
+    const raw = merged.reduce((a, b) => (polygonArea(a) >= polygonArea(b) ? a : b))
+    return { spec, raw: [raw[0]], cells, streetCut: union(...cuts), box: bboxOf(raw[0]) }
+  }
+
+  function buildBlock(piece: Polygon, district: District, toLocal: (p: Pair) => Pair, toWorld: (p: Pair) => Pair, rng: Rng, out: Out, facesPark: (p: Pair) => boolean) {
+    const addBuilding = (type: BuildingType, poly: Polygon, height: number, extra: Props = {}) => addBuildingTo(out, type, poly, height, extra)
     const ring = piece[0].map(toLocal)
     const box = bboxOf(ring)
     const W = box.x1 - box.x0
@@ -437,8 +647,8 @@ export function generateCity(seed = DEFAULT_SEED): { files: CityFiles; stats: Ci
         const at: Pair = [c[0] + rng.range(-3, 3), c[1] + rng.range(-3, 3)]
         const detail = rect(at[0], at[1], rng.range(2.5, 4), rng.range(1.6, 2.6), district.angle)
         if (detail[0].every((p) => pointInPolygon(p, poly))) {
-          byType.roof = (byType.roof ?? 0) + 1
-          buildings.push(feature({ t: 'roof', h: Math.round((height + rng.range(2, 4)) * 10) / 10, b: Math.round(height * 10) / 10 }, [detail]))
+          out.byType.roof = (out.byType.roof ?? 0) + 1
+          out.buildings.push(feature({ t: 'roof', h: Math.round((height + rng.range(2, 4)) * 10) / 10, b: Math.round(height * 10) / 10 }, [detail]))
         }
       }
     }
@@ -482,6 +692,8 @@ export function generateCity(seed = DEFAULT_SEED): { files: CityFiles; stats: Ci
             const trim = rng.range(0.5, 2)
             footprint = along ? { ...footprint, x0: footprint.x0 + trim, x1: footprint.x1 - trim } : { ...footprint, y0: footprint.y0 + trim, y1: footprint.y1 - trim }
           }
+          // Frente de parque: bloques algo más bajos, para que el verde no quede encajonado
+          if (facesPark(worldCenter) && (type === 'block' || type === 'corner')) height = Math.max(10, height * 0.72)
           const poly = place(footprint, type === 'corner' ? 'L' : 'rect')
           if (!poly) continue
           addBuilding(type, poly, height)
@@ -493,7 +705,7 @@ export function generateCity(seed = DEFAULT_SEED): { files: CityFiles; stats: Ci
           const count = Math.min(6, Math.floor(((inner.x1 - inner.x0) * (inner.y1 - inner.y0)) / 60))
           for (let k = 0; k < count; k++) {
             const p = toWorld([rng.range(inner.x0, inner.x1), rng.range(inner.y0, inner.y1)])
-            if (pointInPolygon(p, piece) && !footprints.some((fp) => pointInPolygon(p, fp))) trees.push(point({ t: 'tree', s: round1(rng.range(0.7, 1.2)) }, p))
+            if (pointInPolygon(p, piece) && !footprints.some((fp) => pointInPolygon(p, fp))) out.trees.push(point({ t: 'tree', s: round1(rng.range(0.7, 1.2)) }, p))
           }
         }
         break
@@ -508,6 +720,8 @@ export function generateCity(seed = DEFAULT_SEED): { files: CityFiles; stats: Ci
           for (let j = 0; j < ny; j++) {
             const lot: Box = { x0: box.x0 + i * cw, y0: box.y0 + j * ch, x1: box.x0 + (i + 1) * cw, y1: box.y0 + (j + 1) * ch }
             const tech = district.style === 'tech'
+            // Frente de parque: torres más contenidas (no tapan el verde ni su rótulo al inclinar)
+            const cap = facesPark(toWorld([(lot.x0 + lot.x1) / 2, (lot.y0 + lot.y1) / 2])) ? 46 : Infinity
             if (tech && rng.chance(0.55)) {
               const podium = place(shrink(lot, 1.5))
               if (!podium) continue
@@ -515,25 +729,25 @@ export function generateCity(seed = DEFAULT_SEED): { files: CityFiles; stats: Ci
               addBuilding('podium', podium, podiumH)
               const tower = place(shrink(lot, Math.min(cw, ch) * rng.range(0.18, 0.3)), rng.chance(0.35) ? 'L' : 'rect')
               if (tower) {
-                const h = (60 + rng.next() * 100) * f
-                addBuilding('tower', tower, Math.max(48, h))
-                roofDetails(tower, Math.max(48, h))
+                const h = Math.min(cap, Math.max(48, (60 + rng.next() * 100) * f))
+                addBuilding('tower', tower, h)
+                roofDetails(tower, h)
               }
             } else if (!tech && rng.chance(0.12)) {
               // Plaza abierta entre torres
               const open = place(shrink(lot, 2))
               if (open) {
                 footprints.pop()
-                base.push(feature({ k: 'plaza' }, [open]))
+                out.base.push(feature({ k: 'plaza' }, [open]))
                 for (let k = 0; k < 3; k++) {
                   const p = toWorld([rng.range(lot.x0 + 5, lot.x1 - 5), rng.range(lot.y0 + 5, lot.y1 - 5)])
-                  trees.push(point({ t: 'tree', s: round1(rng.range(0.7, 1)) }, p))
+                  out.trees.push(point({ t: 'tree', s: round1(rng.range(0.7, 1)) }, p))
                 }
               }
             } else {
               const poly = place(shrink(lot, rng.range(3, 7)), rng.chance(0.3) ? 'L' : 'rect')
               if (!poly) continue
-              const h = tech ? (55 + rng.next() * 95) * f : (28 + rng.next() * 70) * f
+              const h = Math.min(cap, tech ? (55 + rng.next() * 95) * f : (28 + rng.next() * 70) * f)
               const type: BuildingType = h > 40 ? 'tower' : 'block'
               addBuilding(type, poly, Math.max(type === 'tower' ? 42 : 14, h))
               roofDetails(poly, h)
@@ -555,7 +769,7 @@ export function generateCity(seed = DEFAULT_SEED): { files: CityFiles; stats: Ci
             const yard = place(shrink(lot, 2.5))
             if (yard) {
               footprints.pop()
-              base.push(feature({ k: 'parking' }, [yard]))
+              out.base.push(feature({ k: 'parking' }, [yard]))
             }
             continue
           }
@@ -568,7 +782,7 @@ export function generateCity(seed = DEFAULT_SEED): { files: CityFiles; stats: Ci
           if (k > 0) {
             const a: Pair = long ? [lot.x0, box.y0 + 2] : [box.x0 + 2, lot.y0]
             const b: Pair = long ? [lot.x0, box.y1 - 2] : [box.x1 - 2, lot.y0]
-            for (const [p0, p1] of clipSegment(toWorld(a), toWorld(b), [piece])) if (dist(p0, p1) > 8) roads.push(line({ c: 'sv' }, [p0, p1]))
+            for (const [p0, p1] of clipSegment(toWorld(a), toWorld(b), [piece])) if (dist(p0, p1) > 8) out.roads.push(line({ c: 'sv' }, [p0, p1]))
           }
         }
         break
@@ -585,35 +799,18 @@ export function generateCity(seed = DEFAULT_SEED): { files: CityFiles; stats: Ci
     const along = (d: number, side: number): Pair => [c[0] + Math.cos(angle) * d - Math.sin(angle) * side, c[1] + Math.sin(angle) * d + Math.cos(angle) * side]
     switch (special.kind) {
       case 'park': {
-        base.push(feature({ k: 'park' }, special.area))
+        // Parque antiguo: no se dibuja; solo se repiten sus tiradas del azar (PARK_SALT). Mismo
+        // orden y mismas comprobaciones que tenía, para consumir exactamente los mismos números.
         const box = multiBox(special.area)
-        // Senderos: curvas que cruzan el parque
         const paths: Pair[][] = []
         for (let k = 0; k < 2; k++) {
           const a: Pair = k === 0 ? [box.x0, rng.range(box.y0, box.y1)] : [rng.range(box.x0, box.x1), box.y0]
           const b: Pair = k === 0 ? [box.x1, rng.range(box.y0, box.y1)] : [rng.range(box.x0, box.x1), box.y1]
           const mid: Pair = [c[0] + rng.range(-12, 12), c[1] + rng.range(-12, 12)]
-          for (const piece of clipPolyline(catmullRom([a, mid, b], 10), special.area, true)) {
-            roads.push(line({ c: 'path' }, piece))
-            paths.push(piece)
-          }
+          paths.push(...clipPolyline(catmullRom([a, mid, b], 10), special.area, true))
         }
-        let pond: Pair[] | null = null
-        if (special.id === 'parque-central') {
-          pond = ellipse(c[0] - 22, c[1] + 18, 18, 11, 24)
-          base.push(feature({ k: 'pond' }, [[pond]]))
-        }
-        let helipad: Pair | null = null
-        if (special.id === 'parque-cache') {
-          helipad = [c[0] + 48, c[1] - 14]
-          base.push(feature({ k: 'helipad' }, [[ellipse(helipad[0], helipad[1], 10, 10, 28)]]))
-          const hBars = union(
-            rect(helipad[0] - 3, helipad[1], 1.4, 8, deg(-10)),
-            rect(helipad[0] + 3, helipad[1], 1.4, 8, deg(-10)),
-            rect(helipad[0], helipad[1], 6, 1.3, deg(-10)),
-          )
-          base.push(feature({ k: 'mark' }, hBars))
-        }
+        const pond = special.id === 'parque-central' ? ellipse(c[0] - 22, c[1] + 18, 18, 11, 24) : null
+        const helipad: Pair | null = special.id === 'parque-cache' ? [c[0] + 48, c[1] - 14] : null
         const count = Math.floor(multiArea(special.area) / 85)
         let planted = 0
         for (let k = 0; k < count * 3 && planted < count; k++) {
@@ -623,7 +820,7 @@ export function generateCity(seed = DEFAULT_SEED): { files: CityFiles; stats: Ci
           if (pond && pointInPolygon(p, [pond])) continue
           if (helipad && dist(p, helipad) < 14) continue
           if (dist(p, [MAP_CUBE.x, MAP_CUBE.y]) < 9) continue
-          trees.push(point({ t: 'tree', s: round1(rng.range(0.8, 1.5)) }, p))
+          rng.next() // tamaño del árbol
           planted++
         }
         break
@@ -688,6 +885,39 @@ export function generateCity(seed = DEFAULT_SEED): { files: CityFiles; stats: Ci
         }
         break
       }
+    }
+  }
+
+  /* ---------- Parques (con su propia semilla) ---------- */
+  for (const park of parks) drawPark(park)
+
+  function drawPark(park: Park) {
+    const r = parkRng
+    const outer: Polygon = [roundCorners(park.raw[0], PARK_CORNER)]
+    base.push(feature({ k: 'park', id: park.spec.id }, [outer]))
+    const box = bboxOf(outer[0])
+    const c = ringCentroid(outer[0])
+    let pond: Pair[] | null = null
+    if (park.spec.pond) {
+      pond = ellipse(c[0] - 14, c[1] + 10, 16, 10, 24)
+      base.push(feature({ k: 'pond' }, [[pond]]))
+    }
+    const helipad = park.spec.helipad ?? null
+    if (helipad) {
+      base.push(feature({ k: 'helipad' }, [[ellipse(helipad[0], helipad[1], 10, 10, 28)]]))
+      base.push(feature({ k: 'mark' }, union(rect(helipad[0] - 3, helipad[1], 1.4, 8, deg(-10)), rect(helipad[0] + 3, helipad[1], 1.4, 8, deg(-10)), rect(helipad[0], helipad[1], 6, 1.3, deg(-10)))))
+    }
+    const inset = difference(outer, bufferLine(outer[0], 3.6))
+    const count = Math.floor(polygonArea(outer) / 85)
+    let planted = 0
+    for (let k = 0; k < count * 3 && planted < count; k++) {
+      const p: Pair = [r.range(box.x0, box.x1), r.range(box.y0, box.y1)]
+      if (!pointInMulti(p, inset)) continue
+      if (pond && pointInPolygon(p, [pond])) continue
+      if (helipad && dist(p, helipad) < 14) continue
+      if (dist(p, [MAP_CUBE.x, MAP_CUBE.y]) < 9) continue
+      trees.push(point({ t: 'tree', s: round1(r.range(0.8, 1.5)) }, p))
+      planted++
     }
   }
 

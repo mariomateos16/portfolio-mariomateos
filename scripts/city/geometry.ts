@@ -232,6 +232,43 @@ export function douglasPeucker(points: Pair[], tolerance: number): Pair[] {
   return [...douglasPeucker(points.slice(0, index + 1), tolerance).slice(0, -1), ...douglasPeucker(points.slice(index), tolerance)]
 }
 
+/**
+ * Redondea las esquinas de un anillo: cada vértice con giro marcado se sustituye por una curva
+ * (Bézier cuadrática) tangente a sus dos lados, de radio `radius` como mucho. Los vértices casi
+ * rectos (curvas ya suaves) se dejan como están.
+ */
+export function roundCorners(ring: Ring, radius: number, steps = 5): Ring {
+  const pts = ring.slice(0, -1)
+  const n = pts.length
+  const out: Pair[] = []
+  for (let i = 0; i < n; i++) {
+    const prev = pts[(i - 1 + n) % n]
+    const cur = pts[i]
+    const next = pts[(i + 1) % n]
+    const lenA = dist(prev, cur)
+    const lenB = dist(cur, next)
+    if (lenA < 1e-9 || lenB < 1e-9) continue
+    const a: Pair = [(cur[0] - prev[0]) / lenA, (cur[1] - prev[1]) / lenA]
+    const b: Pair = [(next[0] - cur[0]) / lenB, (next[1] - cur[1]) / lenB]
+    const turn = Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1])))
+    if (turn < 0.2) {
+      out.push(cur)
+      continue
+    }
+    const t = Math.min(radius * Math.tan(turn / 2), lenA * 0.45, lenB * 0.45)
+    const p1: Pair = [cur[0] - a[0] * t, cur[1] - a[1] * t]
+    const p2: Pair = [cur[0] + b[0] * t, cur[1] + b[1] * t]
+    for (let s = 0; s <= steps; s++) {
+      const u = s / steps
+      const w0 = (1 - u) * (1 - u)
+      const w1 = 2 * (1 - u) * u
+      const w2 = u * u
+      out.push([w0 * p1[0] + w1 * cur[0] + w2 * p2[0], w0 * p1[1] + w1 * cur[1] + w2 * p2[1]])
+    }
+  }
+  return closeRing(out)
+}
+
 /** Polígono "engordado" de una polilínea: rectángulos por tramo + octógonos en las uniones. */
 export function bufferLine(line: Pair[], half: number): MultiPolygon {
   const parts: Polygon[] = []

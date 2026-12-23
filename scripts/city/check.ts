@@ -9,6 +9,7 @@
  *
  * El determinismo y el peso los comprueba scripts/city-check.mjs, que llama a esto.
  */
+import { MAP_CUBE } from '../../src/map/places'
 import { lngLatToWorld } from '../../src/map/projection'
 import { bboxOf, boxesOverlap, bufferLine, difference, dist, distToPolyline, intersection, multiArea, pointInMulti, segmentIntersection, union, type MultiPolygon, type Pair, type Polygon } from './geometry'
 
@@ -24,10 +25,11 @@ const ENTRANCE_STREET = 8
 const PATH_JOIN = 1.2
 
 /** Centros de los parques (los mismos antes y después del cambio): dan nombre a cada polígono. */
-export const PARK_NAMES: { id: string; at: Pair }[] = [
+export const PARK_NAMES: { id: string; at: Pair; keep?: Pair }[] = [
   { id: 'parque-cache', at: [1465, 140] },
   { id: 'parque-central', at: [712, 652] },
-  { id: 'parque-suroeste', at: [120, 850] },
+  // El coleccionable escondido del mapa sigue en su sitio, dentro del parque
+  { id: 'parque-suroeste', at: [120, 850], keep: [MAP_CUBE.x, MAP_CUBE.y] },
 ]
 
 type Props = Record<string, string | number>
@@ -96,7 +98,7 @@ export function checkParks(files: { base: string; roads: string; buildings: stri
   const pathLines = roads.features.filter((f) => f.properties.c === 'path').flatMap(linesOf)
 
   const reports: ParkReport[] = []
-  for (const { id } of PARK_NAMES) {
+  for (const { id, keep } of PARK_NAMES) {
     const park: MultiPolygon = union(...(groups.get(id) ?? []))
     const failures: string[] = []
     if (park.length === 0) {
@@ -137,6 +139,7 @@ export function checkParks(files: { base: string; roads: string; buildings: stri
     }
     if (crossing.size) failures.push(`calles que lo cruzan: ${[...crossing].join(', ')}`)
     if (park.length > 1) failures.push(`partido en ${park.length} trozos`)
+    if (keep && !pointInMulti(keep, park)) failures.push(`el coleccionable (${keep.join(', ')}) ya no está dentro`)
 
     // Árboles fuera del parque retraído
     const inset = difference(park, ...rings.map((ring) => bufferLine(ring, TREE_INSET)))
