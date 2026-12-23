@@ -116,13 +116,6 @@
   color: var(--ui-text);
 }
 
-.text-sunset {
-  background: var(--grad-sunset-x);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
 .g-icon {
   width: 1.25em;
   height: 1.25em;

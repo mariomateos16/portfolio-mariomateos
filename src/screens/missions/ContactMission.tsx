@@ -32,7 +32,7 @@ function ContactMission() {
     >
       <section className="g-panel contact-panel" data-stagger aria-labelledby="contact-title">
         <h2 id="contact-title" className="contact-panel__title">
-          <span className="text-sunset">{site.sections.contact.title}</span>
+          <span className="text-gradient">{site.sections.contact.title}</span>
         </h2>
         <p className="g-panel__lead">{site.sections.contact.subtitle}</p>
 
