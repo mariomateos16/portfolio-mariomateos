@@ -1,0 +1,439 @@
+/* ============ MISIÓN «MIS HABILIDADES»: INVENTARIO ============
+ * --skill-color: color de marca de la tecnología (viene de src/data/skills.ts); sin él, el acento.
+ */
+.skills-panel {
+  overflow: hidden;
+}
+
+/* Barrido de brillo de la entrada (solo se ve mientras lo anima GSAP) */
+.skills-panel__shine {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 45%;
+  height: 7rem;
+  background: linear-gradient(100deg, transparent 0%, var(--skill-shine) 50%, transparent 100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.skills-panel__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem; /* en móvil baja bajo el título: separa de la frase */
+}
+
+/* Chip cosmético: inspeccionadas en esta visita */
+.skills-chip {
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--ui-line-strong);
+  font-size: var(--fs-ui-xs);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+
+/* ---------- Pestañas de categoría ---------- */
+.skills-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 0.25rem;
+  margin-top: 1.25rem;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--ui-line);
+  scrollbar-width: none;
+}
+
+.skills-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.skills-tabs__key {
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: center;
+  min-width: 1.6rem;
+  height: 1.6rem;
+  margin: 0 0.35rem;
+  border-radius: 999px;
+  background: var(--ui-key-bg);
+  color: var(--ui-key-text);
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .skills-tabs__key {
+    display: none;
+  }
+}
+
+.skills-tab {
+  position: relative;
+  flex: none;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0 clamp(0.7rem, 1.5vw, 1.1rem);
+  color: var(--ui-muted);
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 0.92rem + 0.35vw, 1.2rem);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: color var(--dur-fast) var(--ease-in-out);
+}
+
+/* Subrayado de la pestaña activa (escala en X: solo transform) */
+.skills-tab::after {
+  content: '';
+  position: absolute;
+  inset: auto 0.4rem -1px;
+  height: 3px;
+  background: var(--mission-accent);
+  transform: scaleX(0);
+  transition: transform var(--dur) var(--ease-out);
+}
+
+.skills-tab:hover {
+  color: var(--ui-text);
+}
+
+.skills-tab[aria-selected='true'] {
+  color: var(--ui-text);
+}
+
+.skills-tab[aria-selected='true']::after {
+  transform: scaleX(1);
+}
+
+.skills-tab:focus-visible {
+  outline: 3px solid var(--ui-focus);
+  outline-offset: -3px;
+}
+
+/* ---------- Rejilla + ficha ---------- */
+.skills-layout {
+  display: grid;
+  gap: clamp(1rem, 2.5vw, 1.5rem);
+  margin-top: 1.25rem;
+}
+
+@media (min-width: 900px) {
+  .skills-layout {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+  }
+}
+
+.skills-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+@media (min-width: 560px) {
+  .skills-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Escritorio: la rejilla guarda el alto de 3 filas al filtrar (la tarjeta no da saltos) */
+@media (min-width: 900px) {
+  .skills-grid {
+    min-height: calc(3 * 7.25rem + 2 * 0.6rem);
+    align-content: start;
+  }
+}
+
+.skill-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 7.25rem;
+  padding: 1rem 0.5rem 0.85rem;
+  border: 1px solid var(--ui-line);
+  background: var(--ui-panel);
+  cursor: pointer;
+  user-select: none;
+  transition:
+    border-color var(--dur-fast) var(--ease-in-out),
+    transform var(--dur) var(--ease-out);
+}
+
+.skill-slot[hidden] {
+  display: none;
+}
+
+/* Entrada (solo mientras el panel lleva data-entering; lo pone SkillsMission al montar y lo
+ * quita al acabar el barrido). Animaciones CSS de opacity, scale, translate y filter: van en el
+ * compositor y no cargan el hilo principal durante la carga. scale/translate (no transform) para
+ * sumarse al transform del hueco seleccionado. --i: orden del hueco en la cascada. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion]) .skills-panel[data-entering] .skill-slot {
+    animation: skill-slot-in 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--i, 0) * 40ms) both;
+  }
+
+  :root:not([data-reduce-motion]) .skills-panel[data-entering] .skill-slot__ring {
+    animation: skill-ring-flash 0.35s var(--ease-out) calc(50ms + var(--i, 0) * 40ms) both;
+  }
+
+  :root:not([data-reduce-motion]) .skills-panel[data-entering] .skills-panel__shine {
+    animation: skills-shine 0.85s var(--ease-in-out) both;
+  }
+}
+
+@keyframes skill-slot-in {
+  from {
+    opacity: 0;
+    scale: 0.6;
+    filter: blur(8px);
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+    filter: blur(0);
+  }
+}
+
+@keyframes skill-ring-flash {
+  from {
+    opacity: 0.9;
+    scale: 0.7;
+  }
+  to {
+    opacity: 0;
+    scale: 1.12;
+  }
+}
+
+@keyframes skills-shine {
+  from {
+    opacity: 1;
+    translate: -100% 0;
+  }
+  to {
+    opacity: 0;
+    translate: 260% 0;
+  }
+}
+
+/* Mientras GSAP mueve los huecos (FLIP al filtrar), sin transiciones CSS que le peleen */
+.skills-grid[data-animating] .skill-slot,
+.skills-grid[data-animating] .skill-slot::before {
+  transition: none;
+}
+
+/* Destello de anillo al caer en la entrada */
+.skill-slot__ring {
+  position: absolute;
+  inset: -1px;
+  border: 2px solid var(--mission-accent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Resplandor del color de la marca (capa propia: se anima su opacidad) */
+.skill-slot::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    70% 65% at 50% 38%,
+    color-mix(in srgb, var(--skill-color, var(--mission-accent)) 38%, transparent),
+    transparent 72%
+  );
+  opacity: 0;
+  transition: opacity var(--dur) var(--ease-out);
+  pointer-events: none;
+}
+
+.skill-slot:hover {
+  border-color: var(--ui-line-strong);
+}
+
+.skill-slot:hover::before {
+  opacity: 0.45;
+}
+
+.skill-slot[aria-selected='true'] {
+  z-index: 1;
+  border-color: var(--mission-accent);
+  transform: translateY(-3px) scale(1.04);
+}
+
+.skill-slot[aria-selected='true']::before {
+  opacity: 1;
+}
+
+.skill-slot:focus-visible {
+  outline: 3px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+
+.skill-slot__icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  transition: transform 0.2s var(--ease-out);
+}
+
+.skill-slot__icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* El icono seleccionado flota (la inclinación va en su contenedor, así no se pisan) */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion]) .skill-slot[aria-selected='true'] .skill-slot__icon img {
+    animation: skill-float 2.6s var(--ease-in-out) infinite;
+  }
+}
+
+@keyframes skill-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.skill-slot__name {
+  position: relative;
+  font-size: var(--fs-ui-sm);
+  font-weight: 700;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Ficha ---------- */
+.skill-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: clamp(1.1rem, 2.5vw, 1.6rem);
+  overflow: hidden;
+  border: 1px solid var(--ui-line);
+  background: var(--ui-panel);
+}
+
+.skill-card__glow,
+.skill-card__glow-prev {
+  position: absolute;
+  inset: -20% -20% auto;
+  height: 75%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--skill-color, var(--mission-accent)) 42%, transparent),
+    transparent
+  );
+  pointer-events: none;
+}
+
+.skill-card__content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: center;
+}
+
+.skill-card__icon {
+  display: grid;
+  place-items: center;
+  width: clamp(5rem, 10vw, 6.5rem);
+  height: clamp(5rem, 10vw, 6.5rem);
+  margin-bottom: 0.5rem;
+  filter: drop-shadow(0 0 1.25rem color-mix(in srgb, var(--skill-color, var(--mission-accent)) 55%, transparent));
+}
+
+.skill-card__icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.skill-card__category {
+  padding: 0.15rem 0.55rem;
+  background: var(--mission-accent);
+  color: var(--mission-accent-text);
+  font-size: var(--fs-ui-xs);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.skill-card__name {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 1.5rem + 2vw, 3rem);
+  font-weight: 800;
+  line-height: 0.95;
+  text-transform: uppercase;
+  color: var(--ui-text);
+}
+
+.skill-card__desc {
+  max-width: 40ch;
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+
+.skill-card__used {
+  width: 100%;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--ui-line);
+}
+
+.skill-card__label {
+  margin-bottom: 0.5rem;
+  font-size: var(--fs-ui-xs);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ui-muted);
+}
+
+.skill-card__used ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.skill-card__used a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 0.75rem;
+  border: 1px solid var(--ui-line-strong);
+  font-size: var(--fs-ui-sm);
+  font-weight: 700;
+  transition: border-color var(--dur-fast) var(--ease-in-out);
+}
+
+.skill-card__used a:hover {
+  border-color: var(--mission-accent);
+}
+
+/* Coleccionable: esquina superior derecha fija de la ficha (zona libre: el icono va centrado) */
+.skill-card__cube {
+  position: absolute;
+  top: 0.15rem;
+  right: 0.15rem;
+}

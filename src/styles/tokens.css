@@ -178,6 +178,8 @@
   --mission-card-2: #222540;
   --mission-accent: #e987b8; /* borde superior, etiqueta, insignia */
   --mission-accent-text: #2a1022;
+  /* Misión «Mis habilidades»: barrido de brillo de la entrada (propio) */
+  --skill-shine: rgba(255, 255, 255, 0.16);
   --pin: #23253f;
   --pin-ring: #ffffff;
   --pin-done: #3fae7a;

@@ -142,8 +142,9 @@ Medido: móvil 93 (LCP 2,81 s, TBT 152 ms), escritorio 100; accesibilidad, BP y 
    publicada en `mariomateosweb.netlify.app`.
 3. **Dónde publicar:** en Netlify van todas las cabeceras, CSP incluida; en Vercel, todas menos
    la CSP.
-4. **Fusionar:** la rama no está fusionada. `feat/habilidades` solo comparte con ella
-   `src/data/projects.ts` (una errata) y el final de `src/styles/game.css`.
+4. **Fusionar en `main`:** sigue siendo decisión tuya. `feat/habilidades` ya está fusionada en
+   esta rama (a petición tuya, después de la auditoría; detalle en
+   `regresion-visual/resultado.md`).
 5. Lo que ya estaba pendiente (recuerdos de los coleccionables, fechas de los certificados,
    revisar los textos de UbriGest): `docs/pendientes.md`.
 

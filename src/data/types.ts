@@ -46,9 +46,17 @@ export interface Experience {
   description: string[]
 }
 
+/** Agrupación de las habilidades en la misión del juego (no es un nivel de dominio). */
+export type SkillCategory = 'fundamentos' | 'frameworks' | 'herramientas' | 'ia'
+
 export interface Skill {
   name: string
   image: string
+  category: SkillCategory
+  /** Color de marca de la tecnología (hex), para el resplandor del inventario. */
+  color?: string
+  /** Descripción corta; si falta, la ficha no muestra ese bloque. */
+  description?: string
 }
 
 export interface ResponsiveImage {

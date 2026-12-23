@@ -36,6 +36,14 @@ y nada más. La única excepción es **1 píxel** en `rapido` a 390 px, en el bo
 círculo de GitHub al pie de la página: es ruido de dibujo. El build anterior a la auditoría da ese
 mismo píxel distinto contra su propia referencia (comprobado dos veces).
 
+## Después de fusionar `feat/habilidades` (a petición del usuario)
+
+La misión «Mis habilidades» rediseñada (inventario) se fusionó en esta rama después de la
+auditoría. Solo cambiaron sus 3 capturas (`mision-habilidades` a 1440, 768 y 390 px), que se
+revisaron a ojo y pasaron a ser las nuevas referencias; las otras 69 siguieron dentro de la
+tolerancia. Las pruebas e2e (102/102), axe y el SEO pasaron igual; Lighthouse de la misión:
+99 en móvil y 100 en escritorio.
+
 ## Portafolio original (portfolio-react)
 
 No se ha modificado. Sus 5 capturas, repetidas al final en modo estricto: **5/5 idénticas**.
