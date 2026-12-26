@@ -160,7 +160,6 @@
 .manual__play {
   grid-area: play;
   justify-self: center;
-  min-width: 16rem;
 }
 
 .manual__quick {
@@ -194,10 +193,5 @@
       'how'
       'play'
       'quick';
-  }
-
-  .manual__play {
-    justify-self: stretch;
-    min-width: 0;
   }
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import GameIcon from '../components/game/GameIcon'
+import Icon from '../components/Icon'
 import MuteButton from '../components/game/MuteButton'
 import { site } from '../data/site'
 import { mainMissions } from '../game/missions'
@@ -72,9 +73,10 @@ function GameManual({ onPlay }: { onPlay: () => void }) {
           </p>
         </section>
 
-        <button ref={playRef} type="button" className="g-btn g-btn--light g-btn--lg manual__play" onClick={onPlay}>
-          <GameIcon name="play" />
+        {/* Mismo botón que «Sobre Mí» del portafolio completo (.btn--primary, base.css) */}
+        <button ref={playRef} type="button" className="btn btn--primary manual__play" onClick={onPlay}>
           {copy.play}
+          <Icon name="arrowRight" className="btn__icon btn__icon--move" />
         </button>
 
         <Link to="/rapido" className="manual__quick">
