@@ -160,6 +160,8 @@
 .manual__play {
   grid-area: play;
   justify-self: center;
+  /* Un poco más de aire entre el manual y el botón */
+  margin-top: clamp(0.75rem, 2.5vh, 1.5rem);
 }
 
 .manual__quick {
