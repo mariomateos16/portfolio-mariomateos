@@ -25,6 +25,8 @@ interface Shot {
   /** Movimiento reducido (por defecto, sí). */
   reduced?: boolean
   introSeen?: boolean
+  /** El manual del juego sin ver todavía (por defecto, ya visto). */
+  manual?: boolean
   fullPage?: boolean
   /** Acción antes de la captura. */
   act?: (page: Page) => Promise<void>
@@ -35,6 +37,7 @@ const complete = { completedMissions: [...MISSIONS], completedSide: [...PROJECT_
 
 const GAME: Shot[] = [
   { id: 'inicio-pulsa', path: '/', save: null, reduced: false, introSeen: false },
+  { id: 'manual', path: '/', save: null, manual: true, fullPage: true },
   { id: 'menu', path: '/', save: null },
   { id: 'menu-con-partida', path: '/', save: savedState(progress) },
   { id: 'cargar', path: '/cargar', save: savedState(progress) },
@@ -90,7 +93,7 @@ for (const shot of target) {
       const context = await browser.newContext({ viewport: size, reducedMotion: shot.reduced === false ? 'no-preference' : 'reduce', deviceScaleFactor: 1 })
       const page = await context.newPage()
       await page.clock.setFixedTime(new Date('2026-12-23T10:00:00'))
-      if (process.env.VISUAL_TARGET !== 'react') await seedStorage(page, shot.save ?? null, { introSeen: shot.introSeen ?? true })
+      if (process.env.VISUAL_TARGET !== 'react') await seedStorage(page, shot.save ?? null, { introSeen: shot.introSeen ?? true, manualSeen: !shot.manual })
       await page.goto(shot.path)
       await settle(page, shot.path)
       if (shot.act) {

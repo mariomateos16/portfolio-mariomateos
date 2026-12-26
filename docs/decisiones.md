@@ -19,7 +19,11 @@ Las decisiones del rediseño anterior (que siguen aplicando al **Modo rápido**)
 ```
 / (arranque)
  ├─ [primera vez en la sesión] "Pulsa para empezar" → intro del logo (SplashIntro) ─┐
- └─ [ya vista o movimiento reducido] ──────────────────────────────────────────────┴→ MENÚ "JUEGO"
+ └─ [ya vista o movimiento reducido] ──────────────────────────────────────────────┤
+    MANUAL DEL JUEGO (una vez por sesión; textos en site.manual) ←─────────────────┘
+    "Un juego para conocerme": qué cuenta cada misión principal y cómo se juega
+     ├─ Jugar ─────────────→ MENÚ "JUEGO"
+     └─ ¿Con prisa? ───────→ /rapido
 MENÚ: Continuar* · Cargar partida · Nueva partida · Ajustes · Modo rápido     (*solo si hay partida)
  ├─ Continuar ─────────────→ /mapa (última partida usada)
  ├─ Cargar partida ────────→ /cargar               ranura ocupada → /mapa · vacía → nueva → /prologo

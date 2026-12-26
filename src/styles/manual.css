@@ -1,0 +1,203 @@
+/* ============ MANUAL DEL JUEGO (entre «Pulsa para empezar» y el menú) ============
+   Mismo fondo que la pantalla de inicio; tarjetas con el estilo de la tarjeta de misión del mapa.
+   En escritorio cabe sin scroll (1440 × 900); en móvil se desplaza. */
+.manual {
+  position: relative;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: clamp(1.5rem, 4vh, 3rem) clamp(1rem, 4vw, 3rem) 2rem;
+  background: var(--splash-bg);
+  color: var(--ui-text);
+}
+
+.manual__inner {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-areas:
+    'head head'
+    'missions how'
+    'play play'
+    'quick quick';
+  gap: clamp(1rem, 2.5vh, 1.75rem) clamp(1.25rem, 3vw, 2.5rem);
+  width: min(100%, 68rem);
+}
+
+.manual__head {
+  grid-area: head;
+  max-width: 44rem;
+}
+
+.manual__title {
+  margin-top: 0.6rem;
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 1.4rem + 3vw, 3.75rem);
+  font-weight: 800;
+  line-height: 0.92;
+  text-transform: uppercase;
+  background: var(--grad-text-x);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.manual__lead {
+  margin-top: 0.75rem;
+  font-size: clamp(1.05rem, 0.95rem + 0.4vw, 1.25rem);
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+
+.manual__section:first-of-type {
+  grid-area: missions;
+}
+
+.manual__section:last-of-type {
+  grid-area: how;
+}
+
+.manual__subtitle {
+  margin-bottom: 0.75rem;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.manual__missions {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.manual__mission {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  padding: 0.8rem 0.95rem;
+  border-top: 3px solid var(--mission-accent);
+  background: var(--ui-panel-glass);
+  box-shadow: var(--ui-shadow);
+}
+
+.manual__badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  background: var(--mission-accent);
+  color: var(--mission-accent-text);
+}
+
+.manual__badge .g-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.manual__mission-title {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.manual__mission-text {
+  margin-top: 0.2rem;
+  font-size: var(--fs-ui-sm);
+  line-height: 1.45;
+  color: var(--text-soft);
+}
+
+.manual__steps {
+  display: grid;
+  gap: 0.6rem;
+  counter-reset: paso;
+}
+
+.manual__steps li {
+  position: relative;
+  padding: 0.8rem 0.95rem 0.8rem 3.25rem;
+  background: var(--ui-panel-glass);
+  box-shadow: var(--ui-shadow);
+  font-size: var(--fs-ui-sm);
+  line-height: 1.45;
+  color: var(--text-soft);
+  counter-increment: paso;
+}
+
+.manual__steps li::before {
+  content: counter(paso);
+  position: absolute;
+  top: 0.75rem;
+  left: 0.95rem;
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 1px solid var(--ui-line-strong);
+  border-radius: 50%;
+  font-family: var(--font-display);
+  font-weight: 800;
+  color: var(--ui-text);
+}
+
+.manual__note {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+  font-size: var(--fs-ui-xs);
+  color: var(--ui-muted);
+}
+
+.manual__note .g-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.manual__play {
+  grid-area: play;
+  justify-self: center;
+  min-width: 16rem;
+}
+
+.manual__quick {
+  grid-area: quick;
+  justify-self: center;
+  min-height: var(--tap);
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--fs-ui-sm);
+  color: var(--text-muted);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.manual__quick:hover {
+  color: var(--ui-text);
+}
+
+/* Tablet y móvil: una columna */
+@media (max-width: 860px) {
+  .manual {
+    place-items: start center;
+    padding-top: calc(var(--tap) + 1.5rem);
+  }
+
+  .manual__inner {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      'head'
+      'missions'
+      'how'
+      'play'
+      'quick';
+  }
+
+  .manual__play {
+    justify-self: stretch;
+    min-width: 0;
+  }
+}

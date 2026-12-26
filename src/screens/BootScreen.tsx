@@ -5,22 +5,29 @@ import { unlockAudio } from '../audio/synth'
 import BrandLogo from '../components/BrandLogo'
 import SplashIntro from '../components/SplashIntro'
 import { useDocumentMeta } from '../hooks/useGameHooks'
-import { shouldShowIntro } from '../lib/intro'
+import { markManualSeen, shouldShowIntro, shouldShowManual } from '../lib/intro'
+import GameManual from './GameManual'
 import MainMenu from './MainMenu'
 import '../styles/menu.css'
 
-type Phase = 'press' | 'splash' | 'menu'
+type Phase = 'press' | 'splash' | 'manual' | 'menu'
 
 /**
- * Arranque: "Pulsa para empezar" (desbloquea el audio) → intro del logo → menú principal.
- * La intro solo sale la primera vez por sesión y nunca con movimiento reducido del sistema;
- * en ese caso se entra directo al menú.
+ * Arranque: "Pulsa para empezar" (desbloquea el audio) → intro del logo → manual del juego →
+ * menú principal. La intro solo sale la primera vez por sesión y nunca con movimiento reducido
+ * del sistema; el manual, una vez por sesión (también con movimiento reducido).
  */
 function BootScreen() {
-  const [phase, setPhase] = useState<Phase>(() => (shouldShowIntro() ? 'press' : 'menu'))
-  // La intro sigue montada mientras se desvanece sobre el menú (ella misma se retira).
+  const [phase, setPhase] = useState<Phase>(() => (shouldShowIntro() ? 'press' : shouldShowManual() ? 'manual' : 'menu'))
+  // La intro sigue montada mientras se desvanece sobre el manual (ella misma se retira).
   const [splash, setSplash] = useState(false)
-  const toMenu = useCallback(() => setPhase('menu'), [])
+  const afterSplash = useCallback(() => setPhase(shouldShowManual() ? 'manual' : 'menu'), [])
+  // «Jugar» del manual: al menú (nueva partida, cargar…); el manual ya no se repite en la sesión
+  const startGame = useCallback(() => {
+    markManualSeen()
+    play('select')
+    setPhase('menu')
+  }, [])
 
   const begin = useCallback(() => {
     unlockAudio()
@@ -69,7 +76,8 @@ function BootScreen() {
 
   return (
     <>
-      {splash && <SplashIntro onDone={toMenu} />}
+      {splash && <SplashIntro onDone={afterSplash} />}
+      {phase === 'manual' && <GameManual onPlay={startGame} />}
       {phase === 'menu' && <MainMenu />}
     </>
   )

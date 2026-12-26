@@ -24,3 +24,23 @@ export const markIntroSeen = () => {
     // Sin almacenamiento disponible: la intro volverá a mostrarse, sin más.
   }
 }
+
+/** Clave de sessionStorage del manual del juego (la pantalla entre la intro y el menú). */
+export const MANUAL_KEY = 'manual-visto'
+
+/** El manual sale una vez por sesión: al volver al menú desde el juego ya no se repite. */
+export const shouldShowManual = () => {
+  try {
+    return sessionStorage.getItem(MANUAL_KEY) !== '1'
+  } catch {
+    return true
+  }
+}
+
+export const markManualSeen = () => {
+  try {
+    sessionStorage.setItem(MANUAL_KEY, '1')
+  } catch {
+    // Sin almacenamiento disponible: el manual volverá a mostrarse, sin más.
+  }
+}

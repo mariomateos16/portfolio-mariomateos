@@ -47,18 +47,22 @@ export function savedState(save: SaveFixture = {}, settings: Record<string, unkn
   }
 }
 
-/** Antes de cargar la página: guardado (o texto crudo) y la intro ya vista. */
-export async function seedStorage(page: Page, value: unknown | string | null, options: { introSeen?: boolean } = {}) {
+/**
+ * Antes de cargar la página: guardado (o texto crudo), la intro ya vista y el manual del juego ya
+ * visto (`manualSeen: false` para probar el manual).
+ */
+export async function seedStorage(page: Page, value: unknown | string | null, options: { introSeen?: boolean; manualSeen?: boolean } = {}) {
   const raw = value === null ? null : typeof value === 'string' ? value : JSON.stringify(value)
   await page.addInitScript(
-    ([key, data, intro]) => {
+    ([key, data, intro, manual]) => {
       // Solo la primera carga de la pestaña: así una recarga conserva lo que haya guardado el juego
       if (sessionStorage.getItem('e2e-sembrado')) return
       sessionStorage.setItem('e2e-sembrado', '1')
       if (data !== null) localStorage.setItem(key as string, data as string)
       if (intro) sessionStorage.setItem('intro-vista', '1')
+      if (manual) sessionStorage.setItem('manual-visto', '1')
     },
-    [STORAGE_KEY, raw, options.introSeen ?? true] as const,
+    [STORAGE_KEY, raw, options.introSeen ?? true, options.manualSeen ?? true] as const,
   )
 }
 
